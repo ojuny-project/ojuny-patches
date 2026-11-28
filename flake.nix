@@ -118,6 +118,16 @@
                 touch $out
               '';
 
+          patch-defaults =
+            pkgs.runCommand "check-patch-defaults"
+              {
+                nativeBuildInputs = [ pkgs.python3 ];
+              }
+              ''
+                python3 ${source}/tests/patch-defaults.py ${source}/modules/patches
+                touch $out
+              '';
+
           catalogue =
             pkgs.runCommand "check-patch-catalogue"
               {
@@ -144,6 +154,7 @@
             echo ${self.checks.${system}.agent-permissions} >/dev/null
             echo ${self.checks.${system}.development-picker} >/dev/null
             echo ${self.checks.${system}.virtualization-backend} >/dev/null
+            echo ${self.checks.${system}.patch-defaults} >/dev/null
             touch $out
           '';
         }
