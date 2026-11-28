@@ -1,6 +1,6 @@
 name: Moonlight and Sunshine
 id: patch-moonlight-sunshine
-description: Moonlight client and optional Sunshine streaming host
+description: Enables the NixOS Moonlight Qt client module and optionally the Sunshine host service with autostart, firewall port opening, CAP_SYS_ADMIN for KMS/DRM capture, a configurable host name and base port, and uinput group membership for every normal user.
 dependencies:
 version: 1
 

@@ -1,7 +1,8 @@
 name: Zen Browser
 id: patch-zen-browser
-description: Zen Browser with optional default-browser registration
+description: Installs Zen Browser from the zen-browser flake input, optionally registering it for text/html, http, https, PDF and mailto links, and forcing the Mango browser keybind with zen --new-window through ojuny.browser.command.
 dependencies:
+inputs: zen-browser
 version: 1
 
 # Zen Browser

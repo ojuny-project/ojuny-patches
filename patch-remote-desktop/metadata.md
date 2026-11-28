@@ -1,6 +1,6 @@
 name: Remote Desktop
 id: patch-remote-desktop
-description: RustDesk, Waypipe, WayVNC, VNC/RDP clients and a privacy-first session watch
+description: Installs RustDesk, waypipe, WayVNC and TigerVNC or Remmina, optional AnyDesk and TeamViewer, plus a Dux bar session indicator watching VNC port 5900, RDP port 3389, extra ports, and active microphone, camera or screen sharing.
 dependencies:
 version: 2
 

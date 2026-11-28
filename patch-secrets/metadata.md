@@ -1,7 +1,8 @@
 name: Secrets
 id: patch-secrets
-description: Age or sops secrets in the flake, decrypted at boot with a user-held key
+description: Age or sops secret backends sharing one age identity file, either decrypting per-file .age sources into /run/secrets through a one-shot ojuny-secrets systemd service, or exposing named keys from a yaml, json, ini, dotenv or binary sops file with owner, group and mode control.
 dependencies:
+inputs: sops-nix
 version: 2
 
 # Secrets

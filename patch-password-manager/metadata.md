@@ -1,6 +1,6 @@
 name: Password manager
 id: patch-password-manager
-description: KeePassXC GUI vaults with an optional pass or gopass CLI store
+description: Installs KeePassXC and keepassxc-cli for offline .kdbx vaults, sets the application/x-keepass2 MIME default, adds optional pass or gopass CLI stores, and registers optional Firefox and Chromium native-messaging manifests for browser integration.
 dependencies:
 version: 1
 

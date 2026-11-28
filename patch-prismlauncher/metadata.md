@@ -1,6 +1,6 @@
 name: Prism Launcher
 id: patch-prismlauncher
-description: Prism Launcher with per-instance Java and modloaders for Minecraft
+description: Installs Prism Launcher for Minecraft with bundled JDK 8, 17, 21 and 25 runtimes and options for extra Java runtimes and a Microsoft client ID, while instances, modloaders and mods are created and managed inside the launcher.
 dependencies:
 version: 1
 

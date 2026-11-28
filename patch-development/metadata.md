@@ -1,6 +1,6 @@
 name: Development
 id: patch-development
-description: VSCodium, per-language LSP toggles, optional coding agents, the dmenu project picker with devshell actions, and multi-repository project scaffolding
+description: Installs VSCodium with per-language LSP servers and formatters, opt-in OpenCode, Claude Code, Codex and Gemini CLI agents, the projects picker bound to Super+Shift+Tab, ojuny-agent and ojuny-agent-usage, and ojuny-devshell-new project scaffolding; option groups cover Languages, Editor, AI, Projects and Aliases.
 dependencies:
 version: 6
 

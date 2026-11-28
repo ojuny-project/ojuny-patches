@@ -1,5 +1,5 @@
 name: Home snapshots
 id: patch-home-snapshots
-description: Scheduled restic snapshots of /home only
+description: Adds the restic package and a systemd service and timer that back up /home paths to a restic repository, with configurable schedule, excludes, retention counts, repository path, and a password file generated with openssl when missing.
 dependencies:
 version: 1

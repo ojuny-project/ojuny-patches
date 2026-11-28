@@ -1,6 +1,6 @@
 name: Screen recording
 id: patch-screenrecord
-description: GPU screen recording with audio, webcam overlay, format and resolution selection, and replay buffer
+description: Installs the ojuny-screenrecord wrapper with gpu-screen-recorder and wf-recorder backends for region or fullscreen capture, desktop and microphone audio, webcam overlay, replay buffer, optional OBS, Mango keybinds and a Dux recording indicator.
 dependencies:
 version: 1
 

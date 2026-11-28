@@ -1,6 +1,6 @@
 name: Virtualization
 id: patch-virtualization
-description: QEMU/libvirt/virt-manager support and configuration.
+description: Enables the libvirt daemon with QEMU, guest start and suspend lifecycle defaults, optional swtpm TPM emulation and SPICE USB redirection, virtiofsd for shares, the SPICE guest agent, and virt-manager wrapped with an x11 GDK backend.
 dependencies:
 version: 1
 

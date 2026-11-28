@@ -1,6 +1,6 @@
 name: Transcoding
 id: patch-transcoding
-description: One-command image, video, and image-to-text conversion with ffmpeg, ImageMagick, and fzf
+description: Installs the ojuny-transcode command for image conversion to jpg, png and webp, video conversion to mp4, webm and gif at 4k, 1080p or 720p, and image to ASCII or block text, with an fzf interactive picker and Transcode entries in the Ojuny menu.
 dependencies:
 version: 1
 

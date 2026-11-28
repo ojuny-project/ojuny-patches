@@ -1,5 +1,5 @@
 name: Advanced audio
 id: patch-audio-advanced
-description: EasyEffects, Carla, Ardour, JACK and WineASIO with optional low-latency and generic speaker tuning
+description: Adds opt-in EasyEffects with a user service, Carla, Ardour and LV2 plugin bundles, PipeWire JACK emulation with qjackctl and qpwgraph, WineASIO, a fixed-rate low-latency PipeWire profile, and a bass/treble speaker tuning filter-chain.
 dependencies:
 version: 2

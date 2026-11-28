@@ -1,6 +1,6 @@
 name: Docker
 id: patch-docker
-description: Docker daemon, rootless mode, pruning, daemon settings and declarative containers
+description: Enables the Docker daemon in system or rootless mode with enableOnBoot, daemonSettings written to daemon.json, scheduled docker system prune with optional volume removal, and declarative containers through virtualisation.oci-containers; option groups cover Docker, Pruning, Containers and Advanced, and declarative containers are rejected in rootless mode.
 dependencies:
 version: 2
 

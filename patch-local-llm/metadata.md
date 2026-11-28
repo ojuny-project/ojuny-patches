@@ -1,6 +1,6 @@
 name: Local LLM
 id: patch-local-llm
-description: Local model server, optional chat client and Nix-managed OpenCode harness
+description: Runs a llama.cpp or Ollama model server with preset Gemma, local GGUF, or Ollama tag models, GPU acceleration detection, host and port settings; optionally adds Open WebUI or Jan, and writes an OpenCode provider, troubleshooting agent, instructions file, and optional language servers through Home Manager.
 dependencies:
 version: 1
 

@@ -1,6 +1,6 @@
 name: Secondary desktop
 id: patch-secondary-desktop
-description: Optional KDE Plasma 6, GNOME, XFCE, COSMIC and Cinnamon sessions alongside Mango and DMS
+description: Independent login session toggles for KDE Plasma 6, GNOME, XFCE, COSMIC and Cinnamon, plus GNOME AppIndicator, GNOME games, excluded gnome-tour and gnome-user-docs packages, and a shared GCR SSH agent, while the default session is forced to ojuny.
 dependencies:
 version: 1
 

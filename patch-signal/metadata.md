@@ -1,5 +1,5 @@
 name: Signal
 id: patch-signal
-description: Signal Desktop client with sgnl:// link handling and DMS notification integration
+description: Signal Desktop installed from nixpkgs with optional extra launch flags, default handling for sgnl and signalcaptcha URI schemes, and registration in desktop.ojuny.defaultApps for launcher and default-app resolution.
 dependencies:
 version: 1

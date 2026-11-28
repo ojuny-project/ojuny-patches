@@ -1,6 +1,6 @@
 name: Distrobox
 id: patch-distrobox
-description: Container-based distro environments backed by Podman
+description: Enables Podman through virtualisation.podman with the dockerCompat switch providing a Docker-compatible socket, and installs the distrobox command for creating and entering container-based Linux distributions.
 dependencies:
 version: 1
 

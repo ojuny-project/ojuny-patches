@@ -1,6 +1,6 @@
 name: Ojuny agent
 id: patch-ojuny-agent
-description: Path-scoped maintenance agent and read-only assistant for the Ojuny flake, with a flake-safe CLI for validation and git sync
+description: Installs the ojuny-agent maintenance agent and ojuny-assist read-only assistant in OpenCode, plus ojuny-agent-cli with python3, git, nixfmt, pciutils and procps, offering path-scoped edits, validation and flake-only git sync through runtime actions, assistant and model options.
 dependencies: patch-development
 version: 2
 
