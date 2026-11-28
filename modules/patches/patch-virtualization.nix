@@ -30,6 +30,11 @@
     { config, lib, ... }:
     {
       options.ojuny.patch.virt.enable = lib.mkEnableOption "the virtualization patch";
+      options.ojuny.patch.virt.gdkBackend = lib.mkOption {
+        type = lib.types.str;
+        default = "x11";
+        description = "GTK backend used only for virt-manager. The rest of the session keeps its normal backend.";
+      };
       # @option widget = "switch"; label = "Virtualization patch"; group = "Patches"; description = "Enable the virtualization patch.";
       config.ojuny.patch.virt.enable = false;
 
@@ -81,8 +86,15 @@
         # @option widget = "switch"; label = "virt-manager"; group = "virt-manager"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Graphical manager for libvirt VMs, with its GTK settings.";
         programs.virt-manager.enable = true;
 
-        # @option widget = "text"; label = "GDK backend"; group = "virt-manager"; visibleWhen.path = "programs.virt-manager.enable"; visibleWhen.equals = true; description = "virt-manager needs the x11 GTK backend on Wayland to avoid crashes.";
-        environment.variables.GDK_BACKEND = "x11";
+        # @option widget = "text"; label = "GDK backend"; group = "virt-manager"; visibleWhen.path = "programs.virt-manager.enable"; visibleWhen.equals = true; description = "GTK backend used only for virt-manager. virt-manager needs the x11 backend on Wayland; the rest of the session stays on its normal backend.";
+        ojuny.patch.virt.gdkBackend = "x11";
+
+        programs.virt-manager.package = pkgs.virt-manager.overrideAttrs (old: {
+          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
+          postFixup = (old.postFixup or "") + ''
+            wrapProgram $out/bin/virt-manager --set GDK_BACKEND ${config.ojuny.patch.virt.gdkBackend}
+          '';
+        });
 
         /*
           @insert

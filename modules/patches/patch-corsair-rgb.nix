@@ -469,6 +469,8 @@
                   self.keymode = ""
                   self.tags = {"active": set(), "urgent": set(), "occupied": set()}
                   self.layout = ""
+                  self.monitor = ""
+                  self.raw_tags = []
                   self.logged_path = None
                   self.event = threading.Event()
                   self.stop = threading.Event()
@@ -498,6 +500,7 @@
                       workers = [
                           threading.Thread(target=self._watch, args=("watch keymode", self._on_keymode), daemon=True),
                           threading.Thread(target=self._watch, args=("watch all-tags", self._on_tags), daemon=True),
+                          threading.Thread(target=self._watch, args=("watch all-monitors", self._on_monitors), daemon=True),
                           threading.Thread(target=self._watch, args=("watch keyboardlayout", self._on_layout), daemon=True),
                       ]
                       for worker in workers:
@@ -551,8 +554,27 @@
                   self.event.set()
 
               def _on_tags(self, data):
+                  with self.lock:
+                      self.raw_tags = data.get("all_tags", []) or []
+                      self._refresh_tags()
+                  self.event.set()
+
+              def _on_monitors(self, data):
+                  monitor = ""
+                  for entry in data.get("monitors", []) or []:
+                      if entry.get("active"):
+                          monitor = str(entry.get("name", ""))
+                          break
+                  with self.lock:
+                      self.monitor = monitor
+                      self._refresh_tags()
+                  self.event.set()
+
+              def _refresh_tags(self):
                   active, urgent, occupied = set(), set(), set()
-                  for monitor in data.get("all_tags", []) or []:
+                  for monitor in self.raw_tags:
+                      if self.monitor and str(monitor.get("monitor", "")) != self.monitor:
+                          continue
                       for tag in monitor.get("tags", []) or []:
                           try:
                               index = int(tag.get("index", 0))
@@ -566,17 +588,17 @@
                               urgent.add(index)
                           if int(tag.get("client_count", 0) or 0) > 0:
                               occupied.add(index)
-                  with self.lock:
-                      self.tags = {"active": active, "urgent": urgent, "occupied": occupied}
-                      log(
-                          "tags: active="
-                          + str(sorted(active))
-                          + " urgent="
-                          + str(sorted(urgent))
-                          + " occupied="
-                          + str(sorted(occupied))
-                      )
-                  self.event.set()
+                  self.tags = {"active": active, "urgent": urgent, "occupied": occupied}
+                  log(
+                      "tags: monitor="
+                      + (self.monitor or "all")
+                      + " active="
+                      + str(sorted(active))
+                      + " urgent="
+                      + str(sorted(urgent))
+                      + " occupied="
+                      + str(sorted(occupied))
+                  )
 
               def snapshot(self):
                   with self.lock:

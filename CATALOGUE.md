@@ -37,7 +37,7 @@ Total patches: 47
 | patch-multi-kernel | Multi-kernel | 1 | Multiple Linux kernels with a boot selector and generation rollback |
 | patch-nixshell | Nix Shell Shortcuts | 1 | provides configurable nix shell aliasses |
 | patch-nixvim | Nixvim | 1 | Neovim via Nixvim with LSP servers and Stylix theming, with a native Neovim fallback |
-| patch-ojuny-agent | Ojuny agent | 2 | Approval-gated maintenance agent and read-only assistant for the Ojuny flake, with a flake-safe CLI for validation and git sync |
+| patch-ojuny-agent | Ojuny agent | 2 | Path-scoped maintenance agent and read-only assistant for the Ojuny flake, with a flake-safe CLI for validation and git sync |
 | patch-password-manager | Password manager | 1 | KeePassXC GUI vaults with an optional pass or gopass CLI store |
 | patch-print-scan | Printing and Scanning | 1 | CUPS printing with Avahi network discovery and optional SANE scanning |
 | patch-prismlauncher | Prism Launcher | 1 | Prism Launcher with per-instance Java and modloaders for Minecraft |

@@ -104,6 +104,20 @@
                 touch $out
               '';
 
+          virtualization-backend =
+            pkgs.runCommand "check-virtualization-backend"
+              {
+                nativeBuildInputs = [
+                  pkgs.bash
+                  pkgs.coreutils
+                  pkgs.gnugrep
+                ];
+              }
+              ''
+                bash ${source}/tests/virtualization-backend.sh ${source}/modules/patches/patch-virtualization.nix
+                touch $out
+              '';
+
           catalogue =
             pkgs.runCommand "check-patch-catalogue"
               {
@@ -129,6 +143,7 @@
             echo ${self.checks.${system}.nixshell-aliases} >/dev/null
             echo ${self.checks.${system}.agent-permissions} >/dev/null
             echo ${self.checks.${system}.development-picker} >/dev/null
+            echo ${self.checks.${system}.virtualization-backend} >/dev/null
             touch $out
           '';
         }
