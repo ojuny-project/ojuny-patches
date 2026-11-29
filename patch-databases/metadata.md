@@ -20,14 +20,14 @@ removed.
   at least one engine is enabled, and the oci-containers backend defaults to
   `docker`.
 - The `ojuny-postgres` container from `docker.io/library/postgres:17`, mapped
-  from `127.0.0.1:5432`, with a named data volume and a read-only password
-  secret.
+  by default from `127.0.0.1:5432`, with a named data volume and a read-only
+  password secret.
 - The `ojuny-mariadb` container from `docker.io/library/mariadb:11.4`, mapped
-  from `127.0.0.1:3306`, with a data volume and separate user and root password
-  secrets.
+  by default from `127.0.0.1:3306`, with a data volume and separate user and
+  root password secrets.
 - The `ojuny-redis` container from `docker.io/library/redis:7-alpine`, mapped
-  from `127.0.0.1:6379`, with a data volume and a generated `redis.conf` that
-  sets append-only mode and `requirepass`.
+  by default from `127.0.0.1:6379`, with a data volume and a generated
+  `redis.conf` that sets append-only mode and `requirepass`.
 - The `ojuny-databases-credentials` oneshot service, which creates
   `/var/lib/ojuny/databases` and stages passwords under
   `/run/ojuny-databases/<engine>` for the credential group. Generated passwords

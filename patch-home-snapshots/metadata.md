@@ -56,7 +56,7 @@ so losing it makes the repository unreadable.
   anything else.
 - A non-empty `repository` and `passwordFile`, both enforced by assertions.
 - Free space at the repository location. The default is a local path under
-  `/var/lib/ojuny`, so the backup shares a disk with the data it protects.
+  `/var/lib/ojuny` on the same machine, not an external target.
 - The service runs as root and creates the repository directory itself; a
   repository URI instead of a filesystem path is not handled by that step.
 - Keep your own copy of the password file; without it the repository cannot be

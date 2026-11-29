@@ -9,7 +9,8 @@ version: 1
 Enabling this patch installs an installer, a launcher, a reset helper, and a
 desktop entry for Blizzard Battle.net. The launcher runs through umu-launcher
 with the GE-Proton build pinned in nixpkgs and keeps all state in a Wine prefix
-under the home directory. The patch is off by default. The first install
+that defaults under the home directory. The patch is off by default. The first
+install
 downloads Blizzard's setup executable, so it needs network access, and the
 prefix is stateful: reset moves it aside rather than deleting it.
 
@@ -47,8 +48,8 @@ prefix is stateful: reset moves it aside rather than deleting it.
   `battlenet-install` run.
 - The prefix must not exist when `battlenet-install` runs. A partial prefix must
   be moved away with `battlenet-reset` first.
-- 32-bit graphics are forced only on `x86_64-linux`; other hosts get the default
-  64-bit graphics setting.
+- 32-bit graphics are forced only on `x86_64-linux`; on other hosts the 32-bit
+  option is left untouched.
 - `umu-launcher` and `proton-ge-bin.steamcompattool` come from the pinned
   nixpkgs; the patch adds no patch dependencies or extra flake inputs.
 - Host assumptions: a graphical session with a working Wine prefix location in

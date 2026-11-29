@@ -29,8 +29,8 @@ the default is `sufficient` and the password fallback stays available.
 - `u2fAuth` on the `login`, `greetd`, `sudo` and `polkit-1` PAM services as each
   switch allows.
 - The `/etc/pam.d/dankshell-u2f` service: `pam_u2f` as a required auth module
-  with your arguments, `pam_permit` for account and session, and `pam_deny` for
-  password.
+  with the configured arguments, `pam_permit` for account and session, and
+  `pam_deny` for password.
 - `desktop.ojuny.dux.settings.enableU2f` forced true and `u2fMode` set to `or`
   or `and` when the lock screen switch is on.
 - A warning in the build output when `control` is `required`.
@@ -49,7 +49,7 @@ the default is `sufficient` and the password fallback stays available.
 - `ojuny.patch.fido2.services.login` (true) and
   `ojuny.patch.fido2.services.greetd` (true): wire those PAM services.
 - `ojuny.patch.fido2.services.sudo` and `ojuny.patch.fido2.services.polkit`
-  (both false): wire sudo and polkit-1.
+  (both false): wire sudo and polkit-1 when turned on.
 - `ojuny.patch.fido2.services.lock` (true): create the `dankshell-u2f` PAM
   service and the corresponding DMS settings.
 

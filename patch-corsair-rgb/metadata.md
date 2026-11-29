@@ -4,8 +4,93 @@ description: Enables ckb-next and the ojuny-rgb systemd user daemon, which color
 dependencies:
 version: 1
 
+# Corsair RGB
+
+Enabling this patch turns on ckb-next and a user daemon that paints the keyboard
+from Stylix palette roles. The daemon reacts to Mango keymode, tag, monitor, and
+volume events, and polls DMS state for the night, do-not-disturb, mute, and
+media-playing state binds. The patch is off by default. It only drives ckb-next
+devices that expose `rgb`, and it requires Stylix with the Ojuny named-colors
+module plus `desktop.ojuny.mango.binds`; evaluation fails without them.
+
+## What this patch installs
+
+- `hardware.ckb-next.enable = true`.
+- The `ojuny-rgb` package: a Python 3 daemon installed by a build step and
+  wrapped with Python, WirePlumber, PulseAudio tools, and `playerctl`.
+- The `ojuny-rgb` systemd user service, wanted by `default.target`, restarting
+  on failure after 2 seconds and restarted when the generated files change.
+- Generated data: `ojuny-rgb.json` with palette, gamma, levels, device
+  selection, volume bar, tags, keymode, and state binds, plus
+  `ojuny-rgb-binds.json` built from `desktop.ojuny.mango.binds`.
+- Runtime files under `$XDG_RUNTIME_DIR`: `ojuny-rgb.json` for status and
+  `ojuny-rgb.pid` for the running daemon.
+- A Dynamic RGB menu group with Toggle lighting, Reload lighting, and Lighting
+  status entries, added only when `desktop.ojuny.dankMenu` exists and
+  `dms.menuEntry` is on.
+
+## Options
+
+- `ojuny.patch.corsair-rgb.enable`: master switch, default `false`.
+- `ojuny.patch.corsair-rgb.palette`: `ambient` defaults to `functions` and
+  `unlit` to `functions`; all 16 Stylix role names are accepted. At the patch
+  root, `ambientLevel` defaults to 40 and `unlitLevel` to 15. Role defaults are
+  `muted` = `darkForeground`, `neutral` = `defaultForeground`, `bright` =
+  `lightForeground`, `primary` = `functions`, `secondary` = `keywords`,
+  `accent` = `support`, `success` = `strings`, `warning` = `classes`,
+  `attention` = `integers`, `error` = `variables`, and `special` = `keywords`.
+  `gamma` defaults to 2.8.
+- Runtime: `ojuny.patch.corsair-rgb.devices` defaults to `auto`, and also
+  accepts a comma-separated list of ckb-next device names or paths.
+  `refreshSeconds` defaults to 60 and `stateRefreshSeconds` to 2.
+- `ojuny.patch.corsair-rgb.volumeBar.enable`: default `true`. `.mode` defaults
+  to `solid`, with `ramp` and `heat` as alternatives. `.color` defaults to
+  `functions`, `.low` to `strings`, `.mid` to `integers`, and `.high` to
+  `variables`. The bar always uses F1 through F12.
+- `ojuny.patch.corsair-rgb.tags.enable`: default `true`. `.active` defaults to
+  `functions`, `.occupied` to `defaultForeground`, `.urgent` to `variables`, and
+  `.empty` to `comments`. The indicators use number keys 1 through 0.
+- `ojuny.patch.corsair-rgb.keymode.enable`: default `true`.
+  `.modifierColor` defaults to `keywords`.
+- `ojuny.patch.corsair-rgb.stateBinds`: ships four enabled rows by default,
+  Night mode matching `night` with probe `dms-night`, Do not disturb matching
+  `inhibit` with `dms-dnd`, Muted matching `mute` with `audio-muted`, and Media
+  playing matching `play` with `media-playing`. Each row has a name, match text,
+  probe, color, and enabled flag.
+- `ojuny.patch.corsair-rgb.dms.menuEntry`: default `true`.
+
 ## Requirements
 
-The keyboard must expose `rgb` in its ckb-next `/dev/input/ckb*/features`
-file. Bind highlighting reads `desktop.ojuny.mango.binds`, and the patch
-asserts that this option exists.
+- The keyboard must expose `rgb` in its ckb-next
+  `/dev/input/ckb*/features` file.
+- Stylix must be present and the Ojuny named-colors module must provide
+  `flake.colors`; the palette assertion fails otherwise.
+- `desktop.ojuny.mango.binds` must exist, because bind highlighting and the
+  generated bind map read it.
+- Enabled state rows need a non-empty match, and every probe must be one of
+  `dms-night`, `dms-dnd`, `audio-muted`, or `media-playing`; both are asserted.
+  `devices` must not be empty.
+- The Mango IPC socket and the DMS quickshell IPC socket are optional at
+  runtime. Without Mango, keymode and tag highlights stay in their fallback or
+  empty state. Without DMS, the state probes report inactive. Volume reads use
+  `wpctl` and fall back to `pactl`.
+- The Lighting status menu action runs `ghostty -e`; `ghostty` must be on `PATH`
+  for that action to work.
+- No patch dependencies, extra flake inputs, or unfree packages beyond a
+  standard Ojuny system.
+
+## Removal
+
+1. Turn the patch off and rebuild.
+2. Run `ojuny-patches remove patch-corsair-rgb`.
+3. Rebuild again.
+
+## Upstream
+
+- ckb-next through `hardware.ckb-next`.
+- Stylix named colors through `config.lib.stylix.colors`.
+- Mango through `desktop.ojuny.mango.binds`.
+- DMS and quickshell IPC for the state probes.
+- WirePlumber `wpctl`, PulseAudio `pactl`, and `playerctl` for volume and media
+  state.
+- Python 3 for the daemon.

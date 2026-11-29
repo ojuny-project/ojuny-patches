@@ -30,9 +30,9 @@ have no prefill. Only one provider can be active at a time.
 - GNOME Keyring as the Secret Service: the system keyring service, PAM keyring
   for login, PAM keyring for greetd when greetd is enabled, and the Home Manager
   keyring service.
-- Systemd user units are ordered after, part of, and wanted by
-  `graphical-session.target`, restart on failure after 5 seconds, and set
-  `NoNewPrivileges` and `RestrictRealtime`.
+- The OpenCloud and Seafile user units defined by the patch are ordered after,
+  part of, and wanted by `graphical-session.target`, restart on failure after
+  5 seconds, and set `NoNewPrivileges` and `RestrictRealtime`.
 
 ## Options
 

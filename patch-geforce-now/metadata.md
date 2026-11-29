@@ -12,8 +12,9 @@ systemd unit. The unit runs at boot, waits for the network, and skips itself whe
 the app directory already exists, so the install happens once and later boots do
 nothing. The patch is off by default. The main limitation is that the app is not
 part of the Nix store: it is installed from a remote at boot, with no version
-pinning and no offline path, and a failed first download leaves nothing in the
-system profile. The patch exposes no option beyond the enable switch.
+pinning and no offline path, and a failed first download leaves the app
+uninstalled until the unit runs again on a later boot. The patch exposes no
+option beyond the enable switch.
 
 ## What this patch installs
 

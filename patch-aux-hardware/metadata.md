@@ -16,8 +16,8 @@ installs no tablet configuration of its own.
 
 ## What this patch installs
 
-- `hardware.opentabletdriver.enable`, set from the tablet switch, which hands
-  the driver package, udev rules, and user service to the nixpkgs module.
+- `hardware.opentabletdriver.enable`, set from the tablet switch, which enables
+  OpenTabletDriver through the nixpkgs module.
 - `hardware.uinput.enable`, set from the same switch, which provides the kernel
   input emulation device used by the driver.
 - No extra packages, systemd units, or configuration files are written by the

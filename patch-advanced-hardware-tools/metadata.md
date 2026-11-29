@@ -9,11 +9,12 @@ version: 1
 Enabling this patch adds three independent hardware controls: CPU frequency
 scaling, touchpad haptics for two laptop models, and thermal or fan control.
 The patch is off by default, and each of the three groups has its own switch
-that is also off. Auto detection reads the facter report, so the touchpad and
-thermal switches appear only on hardware the module recognizes. CPU scaling
-takes exclusive ownership of the frequency policy, which conflicts with the
-common power daemons, and a hand-written fan curve can overheat hardware when
-the values are wrong.
+that is also off. Auto detection reads the facter report, so the haptics switch
+appears only when a supported touchpad is detected or selected explicitly with
+a Dell package set; the thermal switch is shown whenever the patch is on. CPU
+scaling takes exclusive ownership of the frequency policy, which conflicts with
+the common power daemons, and a hand-written fan curve can overheat hardware
+when the values are wrong.
 
 ## What this patch installs
 
@@ -69,8 +70,10 @@ the values are wrong.
   path requires a package that provides
   `bin/dell-xps-touchpad-haptics-daemon`, because the vendor daemon is not
   vendored by this patch.
-- `thermald` mode requires an Intel CPU reported by facter, and the runtime gate
-  also requires a battery whose power supply scope is not `Device`.
+- `thermald` mode is allowed when facter reports an Intel CPU, or when no facter
+  report is available and the runtime gate decides; a non-Intel CPU in a
+  non-empty report fails the assertion. The runtime gate also requires a battery
+  whose power supply scope is not `Device`.
 - `fancontrol` mode requires a complete fan curve; wrong values can overheat or
   damage hardware.
 - No patch dependencies, extra flake inputs, or unfree packages beyond a
