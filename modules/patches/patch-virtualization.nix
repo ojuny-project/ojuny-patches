@@ -69,6 +69,7 @@
         # @option widget = "packages"; label = "vhost-user drivers"; group = "Libvirt"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Out-of-tree vhost-user drivers, e.g. virtiofsd for virtiofs filesystem shares.";
         virtualisation.libvirtd.qemu.vhostUserPackages = [
           pkgs.virtiofsd
+          pkgs.virt-viewer
         ];
 
         # @option widget = "switch"; label = "SPICE USB redirection"; group = "Libvirt"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Redirect USB devices into SPICE guests from virt-manager.";
