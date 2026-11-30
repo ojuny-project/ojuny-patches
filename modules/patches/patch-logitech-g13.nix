@@ -550,6 +550,11 @@ in
           g13Cli
         ];
         dontConfigure = true;
+        postPatch = ''
+          substituteInPlace src/cpp/G13.cpp \
+            --replace-fail 'parse_key(G13_KEY_G22, buf + 3);' 'parse_key(G13_KEY_G22, buf + 3);
+    parse_key(G13_KEY_UNDEF1, buf + 3);'
+        '';
         buildPhase = ''
           cd src
           make build-driver
@@ -1743,7 +1748,8 @@ in
           key;
 
       modeBind = row: dispatcher: args: description: {
-        inherit (row) modifier subcat;
+        modifier = if row.modifier == [ ] then [ "none" ] else row.modifier;
+        inherit (row) subcat;
         keys = map mangoKey row.keys;
         inherit dispatcher args description;
         group = "G13 Modes";
