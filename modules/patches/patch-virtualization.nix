@@ -69,8 +69,9 @@
         # @option widget = "packages"; label = "vhost-user drivers"; group = "Libvirt"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Out-of-tree vhost-user drivers, e.g. virtiofsd for virtiofs filesystem shares.";
         virtualisation.libvirtd.qemu.vhostUserPackages = [
           pkgs.virtiofsd
-          pkgs.virt-viewer
         ];
+
+        
 
         # @option widget = "switch"; label = "SPICE USB redirection"; group = "Libvirt"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Redirect USB devices into SPICE guests from virt-manager.";
         virtualisation.spiceUSBRedirection.enable = false;
@@ -86,6 +87,7 @@
 
         # @option widget = "switch"; label = "virt-manager"; group = "virt-manager"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Graphical manager for libvirt VMs, with its GTK settings.";
         programs.virt-manager.enable = true;
+        environment.systemPackages = lib.mkIf config.programs.virt-manager.enable [ pkgs.virt-viewer ];
 
         # @option widget = "text"; label = "GDK backend"; group = "virt-manager"; visibleWhen.path = "programs.virt-manager.enable"; visibleWhen.equals = true; description = "GTK backend used only for virt-manager. virt-manager needs the x11 backend on Wayland; the rest of the session stays on its normal backend.";
         ojuny.patch.virt.gdkBackend = "x11";
