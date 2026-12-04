@@ -65,10 +65,21 @@ def main():
     if 0 <= read_env < read_allow:
         errors.append("readRules must allow reads before the secret denies")
 
+    ext_default = first('then ask "external_directory" "*" else deny "external_directory" "*"')
     ext_ask = first('(ask "external_directory" "${flakeRoot}/*")')
-    ext_deny = first('(deny "external_directory" "*")')
-    if 0 <= ext_ask < ext_deny:
-        errors.append("external_directory deny must come before the flake ask")
+    if not (0 <= ext_default < ext_ask):
+        errors.append("external_directory ask must come before the flake ask")
+    if "ojuny.patch.ojuny-agent.askExternalDirectories = true;" not in text:
+        errors.append("external directories must ask by default")
+
+    for rule in (
+        '(deny "shell" "perl*")',
+        '(deny "shell" "*perl*")',
+        '(deny "shell" "*>*")',
+        '(deny "shell" "*<*")',
+    ):
+        if rule not in text:
+            errors.append(f"missing shell denial {rule}")
 
     if errors:
         print("\n".join(errors), file=sys.stderr)

@@ -66,12 +66,14 @@
         enable = active;
       };
       excludes = map (pattern: "--exclude=${pattern}") cfg.exclude;
+      localRepository = lib.hasPrefix "/" cfg.repository;
     in
     {
       options.ojuny.patch.home-snapshots = {
         repository = lib.mkOption {
           type = lib.types.str;
           default = "/var/lib/ojuny/home-restic";
+          description = "Local repository path, or a restic URL such as rest:http://server:8000/ for an Ojuny Home Server.";
         };
         passwordFile = lib.mkOption {
           type = lib.types.str;
@@ -138,7 +140,9 @@
               RESTIC_PASSWORD_FILE = cfg.passwordFile;
             };
             preStart = ''
-              install -d -m 700 ${builtins.dirOf cfg.repository}
+              ${lib.optionalString localRepository ''
+                install -d -m 700 ${builtins.dirOf cfg.repository}
+              ''}
               install -d -m 700 ${builtins.dirOf cfg.passwordFile}
               if [ ! -f ${cfg.passwordFile} ]; then
                 install -m 600 /dev/null ${cfg.passwordFile}

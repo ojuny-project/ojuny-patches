@@ -31,6 +31,21 @@
           default = "opencode/deepseek-v4.1-flash-free";
           description = "OpenCode model used by both agents, as provider/model.";
         };
+        askExternalDirectories = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Ask before accessing external directories instead of denying them.";
+        };
+        buildPrompt = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Custom system prompt for the OpenCode build agent. Empty uses the built-in prompt.";
+        };
+        planPrompt = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
+        };
       };
 
       imports = [ self.modules.nixos.ojuny-agent-backend ];
@@ -44,6 +59,15 @@
 
         # @option widget = "switch"; label = "Open the assistant by default"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Start the ojuny-agent launcher in the read-only ojuny-assist agent. Off starts ojuny-agent.";
         ojuny.patch.ojuny-agent.assistDefault = false;
+
+        # @option widget = "switch"; label = "Ask for external directories"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Ask before accessing external directories instead of denying them.";
+        ojuny.patch.ojuny-agent.askExternalDirectories = true;
+
+        # @option widget = "multiline"; label = "Build agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode build agent. Empty uses the built-in prompt.";
+        ojuny.patch.ojuny-agent.buildPrompt = "";
+
+        # @option widget = "multiline"; label = "Plan agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
+        ojuny.patch.ojuny-agent.planPrompt = "";
 
         home-manager.sharedModules = lib.mkIf (
           config.ojuny.patch.ojuny-agent.enable && (config.ojuny.patches or true)
@@ -229,7 +253,8 @@
         - Use the `read`, `grep` and `glob` tools for files. `ojuny-assist` does
           not allow `cat`, `head`, `tail` or `grep` through the shell, because
           those bypass the read permission rules.
-        - Never edit outside the flake.
+        - Never edit outside the flake. Use the edit/write tools only; shell commands must not write files.
+        - Never use perl, python, sed, tee, dd, truncate, install or shell redirection to modify files. These are blocked by policy.
         - Never edit generated hardware, account, or secret files.
         - Never run `sudo`, rebuild, activate, install packages, or change services
           without explicit approval.
@@ -326,7 +351,7 @@
         (allow "grep" "*")
         (allow "glob" "*")
         (allow "question" "*")
-        (deny "external_directory" "*")
+        (if (cfg.askExternalDirectories or false) then ask "external_directory" "*" else deny "external_directory" "*")
         (ask "external_directory" "${flakeRoot}/*")
       ];
 
@@ -357,6 +382,16 @@
 
       dangerousShell = [
         (deny "shell" "sudo*")
+        (deny "shell" "perl*")
+        (deny "shell" "python*")
+        (deny "shell" "python3*")
+        (deny "shell" "sed*")
+        (deny "shell" "tee*")
+        (deny "shell" "dd*")
+        (deny "shell" "truncate*")
+        (deny "shell" "install*")
+        (deny "shell" "*>*")
+        (deny "shell" "*<*")
         (deny "shell" "rm*")
         (deny "shell" "mv*")
         (deny "shell" "cp*")
@@ -522,6 +557,7 @@
         (allow "shell" "systemctl list-units*")
         (allow "shell" "systemctl is-active*")
         (allow "shell" "systemctl is-enabled*")
+        (deny "shell" "*perl*")
       ];
 
       agentShell = [
@@ -1674,6 +1710,14 @@
                 steps = 12;
                 system = assistPrompt;
                 permissions = assistPermissions;
+              };
+            } // lib.optionalAttrs ((cfg.buildPrompt or "") != "") {
+              build = {
+                system = cfg.buildPrompt;
+              };
+            } // lib.optionalAttrs ((cfg.planPrompt or "") != "") {
+              plan = {
+                system = cfg.planPrompt;
               };
             };
           };
