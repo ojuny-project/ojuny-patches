@@ -85,15 +85,17 @@ class StopLoop(Exception):
 
 
 class FakeTime:
-    def __init__(self) -> None:
+    def __init__(self, stop_after: int = 1) -> None:
         self.sleeps = 0
+        self.stop_after = stop_after
 
     def monotonic(self) -> float:
         return 0.0
 
     def sleep(self, seconds: float) -> None:
         self.sleeps += 1
-        raise StopLoop
+        if self.sleeps >= self.stop_after:
+            raise StopLoop
 
 
 class FakeSource:
@@ -227,9 +229,43 @@ def test_teardown_releases_forwarded_key(namespace: dict, ecodes: types.SimpleNa
         run_filter(namespace, fake_evdev(ecodes, source=source, output=output))
     assert (EV_KEY, KEY_F13, 0) in output.writes
     assert output.synced == 1
-    assert output.closed is True
+    assert output.closed is False
     assert source.grabbed is False
     assert source.closed is True
+
+
+def test_output_device_created_once_across_sources(
+    namespace: dict, ecodes: types.SimpleNamespace
+) -> None:
+    first = FakeSource([event(KEY_F13, 1)])
+    second = FakeSource([])
+    sources = [first, second]
+    creations: list[str | None] = []
+    output = FakeOutput()
+
+    module = types.ModuleType("evdev")
+    module.ecodes = ecodes
+    module.list_devices = lambda: ["/dev/input/event26"]
+    module.InputDevice = lambda path: sources.pop(0) if sources else None
+
+    class UInput:
+        @staticmethod
+        def from_device(device, name=None):
+            creations.append(name)
+            return output
+
+    module.UInput = UInput
+    namespace["evdev"] = module
+    namespace["time"] = FakeTime(stop_after=2)
+    with contextlib.redirect_stderr(io.StringIO()):
+        try:
+            namespace["run"]()
+        except StopLoop:
+            pass
+
+    assert creations == ["G13 Filtered"]
+    assert first.closed is True
+    assert second.closed is True
 
 
 def test_uinput_failure_does_not_grab(namespace: dict, ecodes: types.SimpleNamespace) -> None:

@@ -1481,21 +1481,27 @@ in
 
 
         def run():
+            output = None
+            waiting = False
             while True:
                 source = find_device()
                 if source is None:
+                    if not waiting:
+                        log("waiting for the G13 device")
+                        waiting = True
                     time.sleep(RETRY_DELAY)
                     continue
-                output = open_output(source)
                 if output is None:
-                    source.close()
-                    time.sleep(RETRY_DELAY)
-                    continue
+                    output = open_output(source)
+                    if output is None:
+                        source.close()
+                        time.sleep(RETRY_DELAY)
+                        continue
+                waiting = False
                 try:
                     source.grab()
                 except OSError as error:
                     log(f"grab failed: {error}")
-                    output.close()
                     source.close()
                     time.sleep(RETRY_DELAY)
                     continue
@@ -1503,12 +1509,18 @@ in
                 try:
                     for event in source.read():
                         if stick.handle(event, time.monotonic()):
-                            output.write_event(event)
+                            try:
+                                output.write_event(event)
+                            except OSError as error:
+                                log(f"uinput write failed: {error}")
+                                output.close()
+                                output = None
+                                break
                 except OSError as error:
                     log(f"read failed: {error}")
                 finally:
-                    release_pressed(output, stick)
-                    output.close()
+                    if output is not None:
+                        release_pressed(output, stick)
                     try:
                         source.ungrab()
                     except OSError:

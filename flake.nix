@@ -2,9 +2,15 @@
   description = "Ojuny patch modules and catalogue checks";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+  inputs.home-manager.url = "github:nix-community/home-manager";
+  inputs.home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      home-manager,
+    }:
     let
       systems = [
         "x86_64-linux"
@@ -73,6 +79,17 @@
               }
               ''
                 python3 ${source}/tests/nixshell-aliases.py ${source}/modules/patches/patch-nixshell.nix
+                touch $out
+              '';
+
+          compiler-builder =
+            pkgs.runCommand "check-compiler-builder"
+              {
+                nativeBuildInputs = [ pkgs.python3 ];
+              }
+              ''
+                cd ${source}
+                python3 tests/compiler-builder/test_compiler_builder.py -v
                 touch $out
               '';
 
@@ -157,9 +174,33 @@
             echo ${self.checks.${system}.patch-defaults} >/dev/null
             touch $out
           '';
+
+          hydra-jobs =
+            assert nixpkgs.lib.assertMsg (
+              builtins.attrNames self.hydraJobs == [ "x86_64-linux" ]
+            ) "hydraJobs must expose only x86_64-linux";
+            assert nixpkgs.lib.assertMsg (
+              self.hydraJobs.x86_64-linux ? full
+            ) "hydraJobs.x86_64-linux must include a full build";
+            pkgs.runCommand "check-hydra-jobs" { } "touch $out";
+        }
+        // import ./tests/light-nix/default.nix {
+          inherit
+            self
+            pkgs
+            system
+            home-manager
+            nixpkgs
+            ;
+          inherit (nixpkgs) lib;
         }
       );
 
-      hydraJobs = forAllSystems (system: self.checks.${system});
+      hydraJobs = {
+        x86_64-linux = {
+          full = self.checks.x86_64-linux.default;
+          checks = self.checks.x86_64-linux;
+        };
+      };
     };
 }
