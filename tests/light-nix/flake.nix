@@ -87,17 +87,6 @@ in
   # INVENTORY: flake.7.3
   light-nix-flake-7-3 = helpers.check "flake.7-3" (lib.hasInfix "touch $out" flakeText);
 
-  # INVENTORY: flake.8.1
-  light-nix-flake-8-1 = helpers.check "flake.8-1" (
-    builtins.attrNames self.hydraJobs.x86_64-linux.checks == builtins.attrNames self.checks.x86_64-linux
-  );
-
-  # INVENTORY: flake.8.2
-  light-nix-flake-8-2 = helpers.check "flake.8-2" (lib.hasInfix "checks = self.checks" flakeText);
-
-  # INVENTORY: flake.9.1
-  light-nix-flake-9-1 = helpers.check "flake.9-1" (self ? apps && self ? checks && self ? hydraJobs);
-
   # INVENTORY: flake.9.2
   light-nix-flake-9-2 = helpers.check "flake.9-2" (
     !(self ? nixosModules)

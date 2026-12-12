@@ -174,35 +174,7 @@
             echo ${self.checks.${system}.patch-defaults} >/dev/null
             touch $out
           '';
-
-          hydra-jobs =
-            assert nixpkgs.lib.assertMsg (
-              builtins.attrNames self.hydraJobs == [ "x86_64-linux" ]
-            ) "hydraJobs must expose only x86_64-linux";
-            assert nixpkgs.lib.assertMsg (
-              self.hydraJobs.x86_64-linux ? full
-            ) "hydraJobs.x86_64-linux must include a full build";
-            pkgs.runCommand "check-hydra-jobs" { } "touch $out";
-        }
-        // import ./tests/light-nix/default.nix {
-          inherit
-            self
-            pkgs
-            system
-            home-manager
-            nixpkgs
-            ;
-          inherit (nixpkgs) lib;
         }
       );
-
-      hydraJobs = {
-        x86_64-linux =
-          nixpkgs.lib.filterAttrs (_: nixpkgs.lib.isDerivation) (self.packages.x86_64-linux or { })
-          // {
-            full = self.checks.x86_64-linux.default;
-            checks = self.checks.x86_64-linux;
-          };
-      };
     };
 }

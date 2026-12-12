@@ -34,6 +34,7 @@ let
       smbios.system.product = "";
     };
   };
+  onX86 = system == "x86_64-linux";
 in
 {
   # INVENTORY: patch-advanced-hardware-tools.1.1
@@ -299,9 +300,12 @@ in
       );
     in
     helpers.check "patch-advanced-hardware-tools.1-20" (
-      c.services.thermald.enable
-      && c.services.thermald.ignoreCpuidCheck
-      && c.systemd.services.thermald.serviceConfig ? ExecCondition
+      !onX86
+      || (
+        c.services.thermald.enable
+        && c.services.thermald.ignoreCpuidCheck
+        && c.systemd.services.thermald.serviceConfig ? ExecCondition
+      )
     );
 
   # INVENTORY: patch-advanced-hardware-tools.1.21

@@ -20,6 +20,7 @@ let
   enabled =
     extra: nixos (lib.recursiveUpdate { ojuny.patch.battlenet.enable = lib.mkForce true; } extra);
   has = c: name: lib.any (p: lib.hasInfix name (lib.getName p)) c.environment.systemPackages;
+  onX86 = system == "x86_64-linux";
 in
 {
   # INVENTORY: patch-battlenet.1.1
@@ -72,5 +73,7 @@ in
     let
       c = enabled { };
     in
-    helpers.check "patch-battlenet.1-15" (c.hardware.graphics.enable32Bit);
+    helpers.check "patch-battlenet.1-15" (
+      if onX86 then c.hardware.graphics.enable32Bit else !c.hardware.graphics.enable32Bit
+    );
 }

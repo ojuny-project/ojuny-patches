@@ -26,6 +26,7 @@ let
       } extra
     );
   has = c: name: lib.any (p: lib.hasInfix name (lib.getName p)) c.environment.systemPackages;
+  onX86 = system == "x86_64-linux";
 in
 {
   # INVENTORY: patch-audio-advanced.1.1
@@ -129,7 +130,10 @@ in
       c = enabled { ojuny.patch.audio-advanced.wineasio = lib.mkForce true; };
     in
     helpers.check "patch-audio-advanced.1-9" (
-      c.services.pipewire.jack.enable && has c "wineasio" && has c "wine"
+      if onX86 then
+        c.services.pipewire.jack.enable && has c "wineasio" && has c "wine"
+      else
+        !(lib.all (assertion: assertion.assertion) c.assertions)
     );
 
   # INVENTORY: patch-audio-advanced.1.10

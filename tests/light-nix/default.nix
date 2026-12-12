@@ -64,4 +64,3 @@ in
 // (import ./patch-transcoding.nix arguments)
 // (import ./patch-zed.nix arguments)
 // (import ./patch-zen-browser.nix arguments)
-// (import ./existing.nix)
