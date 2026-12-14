@@ -36,6 +36,7 @@ in
 // (import ./patch-audio-advanced.nix arguments)
 // (import ./patch-battlenet.nix arguments)
 // (import ./patch-cloud-storage.nix arguments)
+// (import ./patch-cross-platform-build.nix arguments)
 // (import ./patch-development.nix arguments)
 // (import ./patch-dictation.nix arguments)
 // (import ./patch-docker.nix arguments)
