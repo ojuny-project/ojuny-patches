@@ -54,11 +54,12 @@ done
 script=$(printf '%s\n' "${body[@]}")
 script=${script//"''\${"/'${'}
 repos="$tmp/repos"
-script=${script//'${cfg.projects.searchRoot}'/$repos}
+script=${script//'${cfg.projects.searchRoot}'/$repos/../repos}
 script=${script//'${lib.escapeShellArg cfg.projects.editorCommand}'/editor-stub}
 script=${script//'${lib.escapeShellArg cfg.projects.terminalCommand}'/ghostty}
 script=${script//'${lib.escapeShellArg cfg.projects.assistantCommand}'/opencode}
 script=${script//'${lib.boolToString projectsAgent}'/true}
+script=${script//'${lib.boolToString searchRootNeedsEnv}'/false}
 [[ "$script" != *'${cfg.'* && "$script" != *'${lib.'* ]] || fail "unresolved Nix interpolation in the extracted script"
 
 mkdir -p "$tmp/bin" "$tmp/empty" "$tmp/home"
@@ -147,6 +148,10 @@ export EDITOR_LOG="$tmp/editor.log"
 export OBSIDIAN_LOG="$tmp/obsidian.log"
 export XDG_LOG="$tmp/xdg.log"
 
+HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" "$tmp/projects" --refresh
+[ -f "$tmp/cache/ojuny/projects.new" ] || fail "refresh did not produce a pending list"
+[ ! -e "$tmp/cache/ojuny/projects" ] || fail "refresh wrote the active list directly"
+
 reset_logs() {
   : > "$DMS_LOG"
   : > "$NIX_LOG"
@@ -159,7 +164,7 @@ reset_logs() {
 
 run_picker() {
   reset_logs
-  PATH="$tmp/bin:$PATH" PICKER_ACTION="$1" PICKER_REPO="$2" "$tmp/projects"
+  HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" PICKER_ACTION="$1" PICKER_REPO="$2" "$tmp/projects"
 }
 
 wait_for_log() {
@@ -175,7 +180,14 @@ wait_for_log() {
 
 run_picker 'Open in editor' "$repos/alpha"
 
+[ -s "$tmp/cache/ojuny/projects" ] || fail "the menu did not promote the pending list to the active list"
+[ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the menu left the pending list in place after promoting it"
+HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" "$tmp/projects" --refresh
+[ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the pre-check ran a full scan on a fresh active list"
 grep -aqF 'alpha  [no-git]  no commits' "$DMS_LOG" || fail "repository list is missing alpha with branch and commit metadata"
+if grep -aqF $'display\x1f'"$repos/alpha" "$DMS_LOG"; then
+  fail "the picker displayed the full path instead of the trimmed subdirectory"
+fi
 grep -aqF 'beta  [no-git]  no commits' "$DMS_LOG" || fail "repository list is missing beta with branch and commit metadata"
 
 for action in 'Open in editor' 'Open terminal' 'Start agent' 'Open Obsidian vault' 'Cancel'; do
@@ -232,5 +244,12 @@ if PATH="$tmp/empty" "$tmp/projects" >"$tmp/nodms.out" 2>&1; then
   fail "projects should refuse to start without dms"
 fi
 grep -qF 'dms is required' "$tmp/nodms.out" || fail "the missing-dms error was not printed"
+
+reset_logs
+rm -rf "$tmp/cache"
+if ! HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" PICKER_ACTION='Cancel' PICKER_REPO='' timeout 5 "$tmp/projects" >"$tmp/cold.out" 2>&1; then
+  fail "the picker blocked or failed on a cold cache"
+fi
+grep -aqF 'Building project list, retry in a moment' "$DMS_LOG" || fail "the picker did not show the cold-start notice"
 
 printf 'ok: the project picker lists repositories and actions, launches the agent and editor in the devshell, and resolves and encodes Obsidian vaults\n'

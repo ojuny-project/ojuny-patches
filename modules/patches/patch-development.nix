@@ -173,6 +173,8 @@
         && cfg.defaultAgent != "none"
         && (lib.attrByPath [ cfg.defaultAgent "enable" ] false cfg.agents);
 
+      searchRootNeedsEnv = lib.hasInfix "$OJUNY_REPO_PATH" cfg.projects.searchRoot;
+
       languagePackages = {
         nix = with pkgs; [
           nixd
@@ -332,30 +334,116 @@
               git
               gnugrep
               jq
+              util-linux
               xdg-utils
             ]
           )
         }:"$PATH"
 
-        if ! command -v dms >/dev/null 2>&1; then
-          echo "projects: dms is required for the project picker; install DankMaterialShell or use ojuny-devshell-new for a project shell" >&2
-          exit 1
+        CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/ojuny"
+        MAX_SCAN_AGE=3600
+
+        if [ ${lib.boolToString searchRootNeedsEnv} = true ]; then
+          : "''${OJUNY_REPO_PATH:?projects: OJUNY_REPO_PATH is not set}"
         fi
 
-        DIR="''${1:-${cfg.projects.searchRoot}}"
+        MODE="menu"
+        if [ "''${1:-}" = "--refresh" ]; then
+          MODE="refresh"
+          DIR="${cfg.projects.searchRoot}"
+        else
+          if ! command -v dms >/dev/null 2>&1; then
+            echo "projects: dms is required for the project picker; install DankMaterialShell or use ojuny-devshell-new for a project shell" >&2
+            exit 1
+          fi
+          DIR="''${1:-${cfg.projects.searchRoot}}"
+        fi
 
-        REPOS=$(find "$DIR" -maxdepth 5 -name .git -type d -exec dirname {} \; 2>/dev/null | xargs -r -I {} readlink -f {})
-        if [ -z "$REPOS" ]; then
-          echo "projects: no git repositories under $DIR" >&2
+        RESOLVED_DIR="$(readlink -m "$DIR" 2>/dev/null)" || {
+          echo "projects: search root not found: $DIR" >&2
+          exit 1
+        }
+        DIR="$RESOLVED_DIR"
+
+        DEFAULT_DIR="$(readlink -m "${cfg.projects.searchRoot}" 2>/dev/null)"
+        if [ "$DIR" = "$DEFAULT_DIR" ]; then
+          CACHE_BASE="projects"
+        else
+          CACHE_BASE="projects-$(printf '%s' "$DIR" | cksum | cut -d' ' -f1)"
+        fi
+        ACTIVE_FILE="$CACHE_DIR/$CACHE_BASE"
+        PENDING_FILE="$CACHE_DIR/$CACHE_BASE.new"
+        PENDING_TMP="$CACHE_DIR/$CACHE_BASE.new.tmp"
+
+        scan_repos() {
+          find "$DIR" -maxdepth 5 -name .git -type d -exec dirname {} \; 2>/dev/null | xargs -r -I {} readlink -f {} | sort -u
+        }
+
+        needs_scan() {
+          [ -f "$ACTIVE_FILE" ] || return 0
+          if [ -n "$(find "$DIR" -maxdepth 2 -newer "$ACTIVE_FILE" -print -quit 2>/dev/null)" ]; then
+            return 0
+          fi
+          now="$(date +%s)"
+          scanned="$(stat -c %Y "$ACTIVE_FILE" 2>/dev/null || printf 0)"
+          [ $((now - scanned)) -ge "$MAX_SCAN_AGE" ]
+        }
+
+        generate_pending() {
+          mkdir -p "$CACHE_DIR"
+          if scan_repos > "$PENDING_TMP" 2>/dev/null; then
+            mv "$PENDING_TMP" "$PENDING_FILE"
+          else
+            rm -f "$PENDING_TMP"
+            return 1
+          fi
+        }
+
+        publish_pending() {
+          [ -f "$PENDING_FILE" ] || return 0
+          mv -f "$PENDING_FILE" "$ACTIVE_FILE"
+        }
+
+        refresh_cache() {
+          mkdir -p "$CACHE_DIR"
+          (
+            flock -n 9 || exit 0
+            needs_scan || exit 0
+            generate_pending
+          ) 9>"$CACHE_DIR/projects.lock"
+        }
+
+        if [ "$MODE" = "refresh" ]; then
+          refresh_cache
           exit 0
         fi
+
+        publish_pending || true
+
+        if [ ! -f "$ACTIVE_FILE" ]; then
+          ( refresh_cache >/dev/null 2>&1 & ) || true
+          printf '%s\n' "Building project list, retry in a moment" \
+            | dms dmenu --prompt "Project" --lines 1 --no-custom >/dev/null
+          exit 0
+        fi
+
+        REPOS="$(cat "$ACTIVE_FILE")"
+        if [ -z "$REPOS" ]; then
+          printf '%s\n' "No git repositories under $DIR" \
+            | dms dmenu --prompt "Project" --lines 1 --no-custom >/dev/null
+          exit 0
+        fi
+
+        ( refresh_cache >/dev/null 2>&1 & ) || true
 
         repo_rows() {
           printf '%s\n' "$REPOS" | while IFS= read -r repo; do
             branch=$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null) || branch="no-git"
             subject=$(git -C "$repo" log -1 --format='%h %s' 2>/dev/null | cut -c1-72) || subject=""
             [ -n "$subject" ] || subject="no commits"
-            printf '%s\0display\x1f%s  [%s]  %s\n' "$repo" "''${repo#"$DIR"/}" "$branch" "$subject"
+            display="''${repo#"$DIR"/}"
+            [ "$display" != "$repo" ] || display="$(basename "$repo")"
+            printf '%s\0display\x1f%s  [%s]  %s\n' "$repo" "$display" "$branch" "$subject"
           done
         }
 
@@ -713,6 +801,29 @@
           ])
           ++ lib.optional cfg.projects.enable projects
           ++ lib.optional cfg.scaffold.enable scaffold;
+
+        systemd.user.services.ojuny-projects-cache = lib.mkIf cfg.projects.enable {
+          description = "Refresh the project picker cache";
+          wantedBy = [ "default.target" ];
+          after = [ "graphical-session.target" ];
+          environment = lib.optionalAttrs (searchRootNeedsEnv && config.environment.variables ? OJUNY_REPO_PATH) {
+            OJUNY_REPO_PATH = config.environment.variables.OJUNY_REPO_PATH;
+          };
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${projects}/bin/projects --refresh";
+          };
+        };
+
+        systemd.user.timers.ojuny-projects-cache = lib.mkIf cfg.projects.enable {
+          description = "Periodically refresh the project picker cache";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnCalendar = "*:0/15";
+            Persistent = true;
+            Unit = "ojuny-projects-cache.service";
+          };
+        };
 
         # @option widget = "table-attrset"; label = "Aliases"; group = "Aliases"; columns = [ "enable" "value" ]; columnTypes = [ "bool" "str" ];
         ojuny.apps.development.aliases = {

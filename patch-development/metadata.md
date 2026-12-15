@@ -2,7 +2,7 @@ name: Development
 id: patch-development
 description: Installs VSCodium with per-language LSP servers and formatters, opt-in OpenCode, Claude Code, Codex and Gemini CLI agents, the projects picker bound to Super+Shift+Tab, ojuny-agent and ojuny-agent-usage, and ojuny-devshell-new project scaffolding; option groups cover Languages, Editor, AI, Projects and Aliases.
 dependencies:
-version: 6
+version: 7
 
 ## Install, enable, remove
 
@@ -31,7 +31,9 @@ No agent is in the base image. OpenCode is the default agent for this patch. Cla
 
 ## Projects
 
-`SUPER+SHIFT+Tab` opens the `projects` picker. The bind uses the mango `spawn` dispatcher and starts `projects` directly; it does not wrap the DMS dmenu overlay in a terminal. It lists git repositories under the search root with their branch and last commit, then asks for an action: editor, terminal, coding agent, Obsidian vault, or cancel. The coding agent action is listed only when an agent is enabled and its command is on `PATH`; it starts the agent inside the configured terminal. The Obsidian action is listed only when the repository, or a directory up to three levels below it, contains `.obsidian`; it opens the resolved vault through an `obsidian://open?path=` URI with every path segment percent-encoded. Actions run through `nix develop -c` when the repository has a `flake.nix` or `shell.nix` and the devshell evaluates. The picker needs `dms` for `dms dmenu` and refuses to start without it. `dms dmenu` has no preview flag, so there is no file preview.
+`SUPER+SHIFT+Tab` opens the `projects` picker. The bind uses the mango `spawn` dispatcher and starts `projects` directly; it does not wrap the DMS dmenu overlay in a terminal. It lists git repositories under the search root, displayed relative to that root, with their branch and last commit, then asks for an action: editor, terminal, coding agent, Obsidian vault, or cancel. The coding agent action is listed only when an agent is enabled and its command is on `PATH`; it starts the agent inside the configured terminal. The Obsidian action is listed only when the repository, or a directory up to three levels below it, contains `.obsidian`; it opens the resolved vault through an `obsidian://open?path=` URI with every path segment percent-encoded. Actions run through `nix develop -c` when the repository has a `flake.nix` or `shell.nix` and the devshell evaluates. The picker needs `dms` for `dms dmenu` and refuses to start without it. `dms dmenu` has no preview flag, so there is no file preview.
+
+The picker reads an active repository list while a separate generated list is written. A completed scan is moved into place on the next keypress, so the active list is never cleared while a scan runs. A user service refreshes the list at login and a user timer refreshes it every 15 minutes behind a cheap pre-check that skips the full scan when the search root has not changed. The active list lives at `$XDG_CACHE_HOME/ojuny/projects` and the completed pending list at `$XDG_CACHE_HOME/ojuny/projects.new`.
 
 `ojuny-devshell-new <language> [directory]` creates a project shell. It walks `ojuny.patch.development.scaffold.templateRepos` in ascending `priority` order and runs `nix flake init -t <url>#<template>` for the first repository with a mapping for the language. The defaults are `the-nix-way/dev-templates` at commit `9ffac48` and `NixOS/templates` at commit `3348e5b`. A repository without a mapping is skipped.
 

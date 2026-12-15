@@ -175,4 +175,15 @@ in
       && only { ojuny.patch.development.projects.enable = lib.mkForce true; } "projects"
       && only { ojuny.patch.development.scaffold.enable = lib.mkForce true; } "devnew"
     );
+
+  # INVENTORY: patch-development.1.20
+  light-nix-patch-development-1-20 =
+    let
+      c = enabled { ojuny.patch.development.projects.enable = lib.mkForce true; };
+    in
+    helpers.check "patch-development.1-20" (
+      c.systemd.user.services ? ojuny-projects-cache
+      && c.systemd.user.timers ? ojuny-projects-cache
+      && c.systemd.user.timers.ojuny-projects-cache.timerConfig.OnCalendar == "*:0/15"
+    );
 }
