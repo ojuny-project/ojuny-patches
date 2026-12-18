@@ -376,16 +376,26 @@
         PENDING_TMP="$CACHE_DIR/$CACHE_BASE.new.tmp"
 
         scan_repos() {
-          find "$DIR" -maxdepth 5 -name .git -type d -exec dirname {} \; 2>/dev/null | xargs -r -I {} readlink -f {} | sort -u
+          find "$DIR" -maxdepth 5 -name .git -type d -printf '%h\n' 2>/dev/null | sort -u | xargs -r -d '\n' readlink -f | sort -u
+        }
+
+        latest_list() {
+          if [ -f "$PENDING_FILE" ]; then
+            printf '%s\n' "$PENDING_FILE"
+          else
+            printf '%s\n' "$ACTIVE_FILE"
+          fi
         }
 
         needs_scan() {
-          [ -f "$ACTIVE_FILE" ] || return 0
-          if [ -n "$(find "$DIR" -maxdepth 2 -newer "$ACTIVE_FILE" -print -quit 2>/dev/null)" ]; then
+          local latest
+          latest="$(latest_list)"
+          [ -f "$latest" ] || return 0
+          if [ -n "$(find "$DIR" -maxdepth 2 -newer "$latest" -print -quit 2>/dev/null)" ]; then
             return 0
           fi
           now="$(date +%s)"
-          scanned="$(stat -c %Y "$ACTIVE_FILE" 2>/dev/null || printf 0)"
+          scanned="$(stat -c %Y "$latest" 2>/dev/null || printf 0)"
           [ $((now - scanned)) -ge "$MAX_SCAN_AGE" ]
         }
 
@@ -434,7 +444,8 @@
           exit 0
         fi
 
-        ( refresh_cache >/dev/null 2>&1 & ) || true
+        ITEMS_DIR="$(mktemp -d "''${TMPDIR:-/tmp}/ojuny-projects.XXXXXX")"
+        trap 'rm -rf "$ITEMS_DIR"' EXIT
 
         repo_rows() {
           printf '%s\n' "$REPOS" | while IFS= read -r repo; do
@@ -447,10 +458,24 @@
           done
         }
 
+        pick() {
+          local attempt rc
+          for attempt in 1 2 3 4 5; do
+            sleep 0.2
+            "$@"
+            rc=$?
+            if [ "$rc" = 0 ] || [ "$rc" = 1 ]; then
+              return "$rc"
+            fi
+          done
+          return 2
+        }
+
         if [ -n "''${2:-}" ]; then
           SELECTED=$(printf '%s\n' "$REPOS" | grep -E -- "$2" | head -n 1)
         else
-          SELECTED=$(repo_rows | dms dmenu --prompt "Project" --lines 12 --format s)
+          repo_rows > "$ITEMS_DIR/rows"
+          SELECTED=$(pick dms dmenu --input "$ITEMS_DIR/rows" --prompt "Project" --lines 12 --format s)
         fi
 
         if [ -z "$SELECTED" ]; then
@@ -488,8 +513,8 @@
         fi
         actions+=("Cancel")
 
-        ACTION=$(printf '%s\n' "''${actions[@]}" \
-          | dms dmenu --prompt "$(basename "$SELECTED")" --lines 6 --no-custom)
+        printf '%s\n' "''${actions[@]}" > "$ITEMS_DIR/actions"
+        ACTION=$(pick dms dmenu --input "$ITEMS_DIR/actions" --prompt "$(basename "$SELECTED")" --lines 6 --no-custom)
 
         if [ -z "$ACTION" ] || [ "$ACTION" = "Cancel" ]; then
           exit 0

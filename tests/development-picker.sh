@@ -10,7 +10,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_file="$repo_root/modules/patches/patch-development.nix"
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf "$tmp" || true' EXIT
 
 fail() {
   printf 'FAIL: %s\n' "$*" >&2
@@ -73,7 +73,18 @@ mkdir -p "$repos/nested/.git" "$repos/nested/notes/.obsidian"
 cat > "$tmp/bin/dms" <<STUB
 #!$BASH
 set -euo pipefail
-cat >> "\$DMS_LOG"
+input=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --input) input="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+if [ -n "\$input" ]; then
+  cat "\$input" >> "\$DMS_LOG"
+else
+  cat >> "\$DMS_LOG"
+fi
 if [ -n "\${PICKER_ACTION:-}" ] && grep -aqxF -- "\$PICKER_ACTION" "\$DMS_LOG"; then
   printf '%s\n' "\$PICKER_ACTION"
   exit 0
@@ -182,6 +193,7 @@ run_picker 'Open in editor' "$repos/alpha"
 
 [ -s "$tmp/cache/ojuny/projects" ] || fail "the menu did not promote the pending list to the active list"
 [ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the menu left the pending list in place after promoting it"
+grep -aqxF "$repos/alpha project #1" "$tmp/cache/ojuny/projects" || fail "the scan did not preserve a repository path with spaces"
 HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" "$tmp/projects" --refresh
 [ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the pre-check ran a full scan on a fresh active list"
 grep -aqF 'alpha  [no-git]  no commits' "$DMS_LOG" || fail "repository list is missing alpha with branch and commit metadata"
@@ -197,6 +209,10 @@ done
 grep -aqF 'develop -c true' "$NIX_LOG" || fail "the picker did not probe the repository devshell"
 grep -aqF "develop -c editor-stub -n $repos/alpha" "$NIX_LOG" || fail "the chosen action did not run through nix develop -c"
 grep -aqF -- "-n $repos/alpha" "$EDITOR_LOG" || fail "the editor was not started in the selected repository"
+
+mkdir -p "$repos/gamma/.git"
+run_picker 'Cancel' "$repos/plain"
+[ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the menu triggered a scan on keypress"
 
 run_picker 'Start agent' "$repos/alpha"
 
@@ -246,8 +262,7 @@ fi
 grep -qF 'dms is required' "$tmp/nodms.out" || fail "the missing-dms error was not printed"
 
 reset_logs
-rm -rf "$tmp/cache"
-if ! HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" PICKER_ACTION='Cancel' PICKER_REPO='' timeout 5 "$tmp/projects" >"$tmp/cold.out" 2>&1; then
+if ! HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cold-cache" PATH="$tmp/bin:$PATH" PICKER_ACTION='Cancel' PICKER_REPO='' timeout 5 "$tmp/projects" >"$tmp/cold.out" 2>&1; then
   fail "the picker blocked or failed on a cold cache"
 fi
 grep -aqF 'Building project list, retry in a moment' "$DMS_LOG" || fail "the picker did not show the cold-start notice"
