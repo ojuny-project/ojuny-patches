@@ -121,8 +121,8 @@
         # @option widget = "switch"; label = "Project scaffolding"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install ojuny-devshell-new for pinned language project flakes.";
         ojuny.patch.development.scaffold.enable = true;
 
-        # @option widget = "text"; label = "Scaffold nixpkgs revision"; group = "Projects"; advanced = true; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own pin. The host nixpkgs revision is the default.";
-        ojuny.patch.development.scaffold.nixpkgsRev = inputs.nixpkgs.rev or "nixos-unstable";
+        # @option widget = "text"; label = "Scaffold nixpkgs revision"; group = "Projects"; advanced = true; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own pin. Leave empty to use the host nixpkgs revision.";
+        ojuny.patch.development.scaffold.nixpkgsRev = "";
 
         home-manager.sharedModules = lib.mkIf (
           config.ojuny.patch.development.enable && (config.ojuny.patches or true)
@@ -630,7 +630,12 @@
 
           sed -i \
             -e "s|@LANGUAGE@|$language|g" \
-            -e "s|@NIXPKGS_REV@|${cfg.scaffold.nixpkgsRev}|g" \
+            -e "s|@NIXPKGS_REV@|${
+              if cfg.scaffold.nixpkgsRev != "" then
+                cfg.scaffold.nixpkgsRev
+              else
+                inputs.nixpkgs.rev or "nixos-unstable"
+            }|g" \
             -e "s|@SYSTEM@|${pkgs.stdenv.hostPlatform.system}|g" \
             -e "s|@PACKAGES@|$packages|g" \
             "$dir/flake.nix"

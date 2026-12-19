@@ -17,10 +17,15 @@
     {
       options.ojuny.patch.distrobox.enable = lib.mkEnableOption "the Distrobox patch";
 
-      # @option widget = "switch"; label = "Distrobox patch"; group = "Patches"; description = "Enable Podman and install Distrobox.";
-      config.ojuny.patch.distrobox.enable = false;
-
       imports = [ self.modules.nixos.distrobox-backend ];
+
+      config = {
+        # @option widget = "switch"; label = "Distrobox patch"; group = "Patches"; description = "Enable Podman and install Distrobox.";
+        ojuny.patch.distrobox.enable = false;
+
+        # @option widget = "switch"; label = "Docker compatibility"; group = "Distrobox"; visibleWhen.path = "ojuny.patch.distrobox.enable"; visibleWhen.equals = true; description = "Provide a Docker-compatible Podman socket.";
+        ojuny.patch.distrobox.dockerCompat = true;
+      };
     };
 
   flake.modules.nixos.distrobox-backend =
@@ -44,9 +49,6 @@
       };
 
       config = lib.mkIf cfg.enable {
-        # @option widget = "switch"; label = "Docker compatibility"; group = "Distrobox"; visibleWhen.path = "ojuny.patch.distrobox.enable"; visibleWhen.equals = true; description = "Provide a Docker-compatible Podman socket.";
-        ojuny.patch.distrobox.dockerCompat = lib.mkDefault true;
-
         virtualisation.podman.enable = true;
         virtualisation.podman.dockerCompat = cfg.dockerCompat;
 

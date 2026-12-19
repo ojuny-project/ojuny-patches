@@ -23,7 +23,7 @@
         ojuny.patch.remoteDesktop.enable = false;
 
         # @option widget = "switch"; label = "Session indicator"; group = "Session indicator"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.remoteDesktop.enable"; visibleWhen.equals = true; description = "Show remote and capture activity in the bar. VNC and RDP appear only while a server is listening.";
-        ojuny.patch.remoteDesktop.indicator.enable = config.ojuny.patch.remoteDesktop.enable;
+        ojuny.patch.remoteDesktop.indicator.enable = true;
 
         # @option widget = "switch"; label = "VNC"; group = "Session indicator"; groupOrder = 50; order = 20; visibleWhen.path = "ojuny.patch.remoteDesktop.indicator.enable"; visibleWhen.equals = true; description = "Watch the VNC port. The label means a VNC server is listening, not that a client is connected.";
         ojuny.patch.remoteDesktop.indicator.vnc = true;
@@ -280,6 +280,9 @@
       };
 
       config = lib.mkMerge [
+        (lib.mkIf (!config.ojuny.patch.remoteDesktop.enable) {
+          ojuny.patch.remoteDesktop.indicator.enable = lib.mkForce false;
+        })
         {
           assertions = [
             {

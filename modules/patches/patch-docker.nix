@@ -17,7 +17,7 @@
       options.ojuny.patch.docker.enable = lib.mkEnableOption "the Docker patch";
 
       # @option widget = "switch"; label = "Docker patch"; group = "Patches"; description = "Enable Docker, rootless mode, pruning and declarative containers.";
-      config.ojuny.patch.docker.enable = lib.mkDefault false;
+      config.ojuny.patch.docker.enable = false;
 
       imports = [ self.modules.nixos.docker-backend ];
     };
@@ -114,28 +114,28 @@
 
       config = {
         # @option widget = "dropdown"; label = "Docker mode"; group = "Docker"; choices = [ "system" "rootless" ]; visibleWhen.path = "ojuny.patch.docker.enable"; visibleWhen.equals = true; description = "System runs a root-owned daemon. Rootless runs a per-user daemon; declarative containers are unavailable in rootless mode.";
-        ojuny.patch.docker.mode = lib.mkDefault "system";
+        ojuny.patch.docker.mode = "system";
 
         # @option widget = "switch"; label = "Start on boot"; group = "Docker"; visibleWhen.path = "ojuny.patch.docker.mode"; visibleWhen.equals = "system"; description = "Start the system daemon at boot. Ignored in rootless mode.";
-        ojuny.patch.docker.enableOnBoot = lib.mkDefault true;
+        ojuny.patch.docker.enableOnBoot = true;
 
         # @option widget = "switch"; label = "Automatic pruning"; group = "Pruning"; visibleWhen.path = "ojuny.patch.docker.mode"; visibleWhen.equals = "system"; description = "Run docker system prune on a schedule. System mode only.";
-        ojuny.patch.docker.autoPrune.enable = lib.mkDefault false;
+        ojuny.patch.docker.autoPrune.enable = false;
 
         # @option widget = "text"; label = "Prune schedule"; group = "Pruning"; visibleWhen.path = "ojuny.patch.docker.autoPrune.enable"; visibleWhen.equals = true; description = "systemd calendar spec, e.g. weekly or daily 03:00.";
-        ojuny.patch.docker.autoPrune.dates = lib.mkDefault "weekly";
+        ojuny.patch.docker.autoPrune.dates = "weekly";
 
         # @option widget = "list"; label = "Prune flags"; group = "Pruning"; visibleWhen.path = "ojuny.patch.docker.autoPrune.enable"; visibleWhen.equals = true; hidden = true; description = "Extra arguments for docker system prune.";
-        ojuny.patch.docker.autoPrune.flags = lib.mkDefault [ ];
+        ojuny.patch.docker.autoPrune.flags = [ ];
 
         # @option widget = "switch"; label = "Prune volumes"; group = "Pruning"; visibleWhen.path = "ojuny.patch.docker.autoPrune.enable"; visibleWhen.equals = true; hidden = true; description = "Also prune all volumes. This deletes data in unused volumes.";
-        ojuny.patch.docker.autoPrune.allVolumes = lib.mkDefault false;
+        ojuny.patch.docker.autoPrune.allVolumes = false;
 
         # @option widget = "docker"; label = "Containers"; group = "Containers"; description = "Declarative containers keyed by name. Add, edit or remove whole containers. Only used in system mode.";
         ojuny.patch.docker.containers = { };
 
         # @option widget = "raw"; label = "Daemon settings"; group = "Advanced"; rows = 6; hidden = true; visibleWhen.path = "ojuny.patch.docker.enable"; visibleWhen.equals = true; description = "dockerd daemon.json settings for the active mode, for example DNS servers or the log driver.";
-        ojuny.patch.docker.daemonSettings = lib.mkDefault { };
+        ojuny.patch.docker.daemonSettings = { };
 
         virtualisation.docker.enable = lib.mkIf (cfg.enable && cfg.mode == "system") true;
         virtualisation.docker.enableOnBoot = lib.mkIf (cfg.enable && cfg.mode == "system") cfg.enableOnBoot;
