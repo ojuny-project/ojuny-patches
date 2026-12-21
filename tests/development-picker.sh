@@ -193,7 +193,7 @@ run_picker 'Open in editor' "$repos/alpha"
 
 [ -s "$tmp/cache/ojuny/projects" ] || fail "the menu did not promote the pending list to the active list"
 [ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the menu left the pending list in place after promoting it"
-grep -aqxF "$repos/alpha project #1" "$tmp/cache/ojuny/projects" || fail "the scan did not preserve a repository path with spaces"
+grep -aqF "$repos/alpha project #1" "$tmp/cache/ojuny/projects" || fail "the scan did not preserve a repository path with spaces"
 HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" PATH="$tmp/bin:$PATH" "$tmp/projects" --refresh
 [ ! -e "$tmp/cache/ojuny/projects.new" ] || fail "the pre-check ran a full scan on a fresh active list"
 grep -aqF 'alpha  [no-git]  no commits' "$DMS_LOG" || fail "repository list is missing alpha with branch and commit metadata"

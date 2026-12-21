@@ -376,7 +376,17 @@
         PENDING_TMP="$CACHE_DIR/$CACHE_BASE.new.tmp"
 
         scan_repos() {
-          find "$DIR" -maxdepth 5 -name .git -type d -printf '%h\n' 2>/dev/null | sort -u | xargs -r -d '\n' readlink -f | sort -u
+          find "$DIR" -maxdepth 5 -name .git -type d -prune -printf '%h\n' 2>/dev/null | sort -u | xargs -r -d '\n' readlink -f | sort -u
+        }
+
+        row_for_repo() {
+          local repo="$1" branch subject display
+          branch=$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null) || branch="no-git"
+          subject=$(git -C "$repo" log -1 --format='%h %s' 2>/dev/null | cut -c1-72) || subject=""
+          [ -n "$subject" ] || subject="no commits"
+          display="''${repo#"$DIR"/}"
+          [ "$display" != "$repo" ] || display="$(basename "$repo")"
+          printf '%s\0display\x1f%s  [%s]  %s\n' "$repo" "$display" "$branch" "$subject"
         }
 
         latest_list() {
@@ -401,10 +411,16 @@
 
         generate_pending() {
           mkdir -p "$CACHE_DIR"
-          if scan_repos > "$PENDING_TMP" 2>/dev/null; then
+          local repo
+          if scan_repos > "$PENDING_TMP.paths" 2>/dev/null; then
+            while IFS= read -r repo; do
+              [ -n "$repo" ] || continue
+              row_for_repo "$repo"
+            done < "$PENDING_TMP.paths" > "$PENDING_TMP"
+            rm -f "$PENDING_TMP.paths"
             mv "$PENDING_TMP" "$PENDING_FILE"
           else
-            rm -f "$PENDING_TMP"
+            rm -f "$PENDING_TMP" "$PENDING_TMP.paths"
             return 1
           fi
         }
@@ -437,8 +453,7 @@
           exit 0
         fi
 
-        REPOS="$(cat "$ACTIVE_FILE")"
-        if [ -z "$REPOS" ]; then
+        if [ ! -s "$ACTIVE_FILE" ]; then
           printf '%s\n' "No git repositories under $DIR" \
             | dms dmenu --prompt "Project" --lines 1 --no-custom >/dev/null
           exit 0
@@ -446,17 +461,6 @@
 
         ITEMS_DIR="$(mktemp -d "''${TMPDIR:-/tmp}/ojuny-projects.XXXXXX")"
         trap 'rm -rf "$ITEMS_DIR"' EXIT
-
-        repo_rows() {
-          printf '%s\n' "$REPOS" | while IFS= read -r repo; do
-            branch=$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null) || branch="no-git"
-            subject=$(git -C "$repo" log -1 --format='%h %s' 2>/dev/null | cut -c1-72) || subject=""
-            [ -n "$subject" ] || subject="no commits"
-            display="''${repo#"$DIR"/}"
-            [ "$display" != "$repo" ] || display="$(basename "$repo")"
-            printf '%s\0display\x1f%s  [%s]  %s\n' "$repo" "$display" "$branch" "$subject"
-          done
-        }
 
         pick() {
           local attempt rc
@@ -472,10 +476,9 @@
         }
 
         if [ -n "''${2:-}" ]; then
-          SELECTED=$(printf '%s\n' "$REPOS" | grep -E -- "$2" | head -n 1)
+          SELECTED=$(tr '\0' '\n' < "$ACTIVE_FILE" | grep -E -- "$2" | grep '^/' | head -n 1)
         else
-          repo_rows > "$ITEMS_DIR/rows"
-          SELECTED=$(pick dms dmenu --input "$ITEMS_DIR/rows" --prompt "Project" --lines 12 --format s)
+          SELECTED=$(pick dms dmenu --input "$ACTIVE_FILE" --prompt "Project" --lines 12 --format s)
         fi
 
         if [ -z "$SELECTED" ]; then
