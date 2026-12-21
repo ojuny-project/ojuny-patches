@@ -401,6 +401,9 @@
           local latest
           latest="$(latest_list)"
           [ -f "$latest" ] || return 0
+          if [ -s "$latest" ] && ! grep -aq $'display\x1f' "$latest"; then
+            return 0
+          fi
           if [ -n "$(find "$DIR" -maxdepth 2 -newer "$latest" -print -quit 2>/dev/null)" ]; then
             return 0
           fi
