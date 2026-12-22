@@ -186,4 +186,11 @@ in
       && c.systemd.user.timers ? ojuny-projects-cache
       && c.systemd.user.timers.ojuny-projects-cache.timerConfig.OnCalendar == "*:0/15"
     );
+
+  # INVENTORY: patch-development.1.21
+  light-nix-patch-development-1-21 = helpers.check "patch-development.1-21" (
+    lib.hasInfix "symlinkJoin" source
+    && lib.hasInfix "share/applications" source
+    && lib.hasInfix "terminal.integrated.defaultProfile.linux" source
+  );
 }

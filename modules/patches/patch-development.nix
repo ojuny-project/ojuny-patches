@@ -526,26 +526,51 @@
           exit 0
         fi
 
+        has_devshell() {
+          [ -f "$SELECTED/flake.nix" ] || [ -f "$SELECTED/shell.nix" ]
+        }
+
+        run_in_terminal() {
+          local dir="$1"
+          shift
+          if [ "$(basename "$terminal")" = "ghostty" ] || [ "$(basename "$terminal")" = "ojuny-ghostty" ]; then
+            ( cd "$dir" && "$terminal" --working-directory="$dir" -e "$@" )
+          else
+            ( cd "$dir" && "$terminal" -e "$@" )
+          fi
+        }
+
+        show_devshell_evaluation() {
+          has_devshell || return 0
+          run_in_terminal "$SELECTED" nix develop -c true
+        }
+
+        devshell_has() {
+          has_devshell || return 1
+          ( cd "$SELECTED" && nix develop -c sh -c 'command -v "$1" >/dev/null 2>&1' _ "$1" >/dev/null 2>&1 )
+        }
+
         run_in_devshell() {
           local command="$1"
           shift
-          if [ -f "$SELECTED/flake.nix" ] || [ -f "$SELECTED/shell.nix" ]; then
-            if ( cd "$SELECTED" && nix develop -c true >/dev/null 2>&1 ); then
-              if ( cd "$SELECTED" && nix develop -c sh -c 'command -v "$1" >/dev/null 2>&1' _ "$command" ); then
-                ( cd "$SELECTED" && nix develop -c "$command" "$@" )
-                return
-              fi
-            fi
+          if devshell_has "$command"; then
+            ( cd "$SELECTED" && nix develop -c "$command" "$@" )
+            return
           fi
           ( cd "$SELECTED" && "$command" "$@" )
         }
 
         case "$ACTION" in
           "Open in editor")
+            show_devshell_evaluation
             if [ -f "$SELECTED/meson.build" ]; then
               DB_DIR="$HOME/.cache/clangd/$(basename "$SELECTED")"
               mkdir -p "$DB_DIR"
-              ( cd "$SELECTED" && nix develop -c zsh -c "meson setup \"$DB_DIR\" \"$SELECTED\" >/dev/null 2>&1 || true; $editor -n \"$SELECTED\"" )
+              if has_devshell; then
+                ( cd "$SELECTED" && nix develop -c zsh -c "meson setup \"$DB_DIR\" \"$SELECTED\" >/dev/null 2>&1 || true; $editor -n \"$SELECTED\"" )
+              else
+                ( cd "$SELECTED" && zsh -c "meson setup \"$DB_DIR\" \"$SELECTED\" >/dev/null 2>&1 || true; $editor -n \"$SELECTED\"" )
+              fi
             else
               run_in_devshell "$editor" -n "$SELECTED"
             fi
@@ -562,11 +587,18 @@
             if [ "$(basename "$assistant")" = "opencode" ]; then
               agent_args+=("$SELECTED")
             fi
-            if [ "$(basename "$terminal")" = "ghostty" ] || [ "$(basename "$terminal")" = "ojuny-ghostty" ]; then
-              run_in_devshell "$terminal" --working-directory="$SELECTED" -e "''${agent_args[@]}"
-            else
-              run_in_devshell "$terminal" -e "''${agent_args[@]}"
-            fi
+            run_in_terminal "$SELECTED" sh -c '
+repo="$1"
+assistant="$2"
+shift 2
+cd "$repo" || exit 1
+if [ -f flake.nix ] || [ -f shell.nix ]; then
+  if nix develop -c sh -c "command -v \"\$1\" >/dev/null 2>&1" _ "$assistant"; then
+    exec nix develop -c "$assistant" "$@"
+  fi
+fi
+exec "$assistant" "$@"
+' _ "$SELECTED" "$assistant" "''${agent_args[@]:1}"
             ;;
           "Open Obsidian vault")
             vault_uri="obsidian://open?path=$(printf '%s' "$vault" | jq -sRr 'split("/") | map(@uri) | join("/")')"
@@ -1146,18 +1178,28 @@
           enable = true;
 
           package =
-            pkgs.runCommandLocal "vscodium-default-nix" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; }
-              ''
-                mkdir -p $out/bin
-                for b in ${pkgs.vscodium}/bin/*; do
-                  n=$(basename "$b")
-                  if [ "$n" = codium ] || [ "$n" = vscodium ]; then
-                    makeWrapper "$b" "$out/bin/$n" --add-flags "--profile=nix --ozone-platform=wayland"
-                  else
-                    ln -s "$b" "$out/bin/$n"
+            pkgs.symlinkJoin {
+              name = "vscodium-default-nix";
+              paths = [ pkgs.vscodium ];
+              nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+              postBuild = ''
+                for name in codium vscodium; do
+                  if [ -e "$out/bin/$name" ]; then
+                    rm "$out/bin/$name"
+                    makeWrapper "${pkgs.vscodium}/bin/$name" "$out/bin/$name" --add-flags "--profile=nix --ozone-platform=wayland"
                   fi
                 done
+                for desktop in "$out/share/applications"/*.desktop; do
+                  [ -e "$desktop" ] || continue
+                  base="''${desktop##*/}"
+                  grep -q 'codium' "$desktop" || continue
+                  rm "$desktop"
+                  substitute "${pkgs.vscodium}/share/applications/$base" "$desktop" \
+                    --replace "${pkgs.vscodium}" "$out" \
+                    --replace "Exec=codium" "Exec=$out/bin/codium"
+                done
               '';
+            };
 
           profiles.nix = {
             extensions = vscodiumExtensions;
@@ -1203,6 +1245,15 @@
                   editor.tabSize = 4;
                 };
               })
+              {
+                "terminal.integrated.defaultProfile.linux" = "zsh";
+                "terminal.integrated.profiles.linux" = {
+                  zsh = {
+                    path = "${pkgs.zsh}/bin/zsh";
+                    args = [ "-l" ];
+                  };
+                };
+              }
             ];
           };
         };

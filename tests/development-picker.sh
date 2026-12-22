@@ -207,6 +207,8 @@ for action in 'Open in editor' 'Open terminal' 'Start agent' 'Open Obsidian vaul
 done
 
 grep -aqF 'develop -c true' "$NIX_LOG" || fail "the picker did not probe the repository devshell"
+grep -aqF -- "--working-directory=$repos/alpha -e nix develop -c true" "$TERMINAL_LOG" \
+  || fail "the editor did not show the devshell evaluation in a temporary terminal"
 grep -aqF "develop -c editor-stub -n $repos/alpha" "$NIX_LOG" || fail "the chosen action did not run through nix develop -c"
 grep -aqF -- "-n $repos/alpha" "$EDITOR_LOG" || fail "the editor was not started in the selected repository"
 
@@ -216,9 +218,9 @@ run_picker 'Cancel' "$repos/plain"
 
 run_picker 'Start agent' "$repos/alpha"
 
-grep -aqF "develop -c ghostty --working-directory=$repos/alpha -e opencode $repos/alpha" "$NIX_LOG" \
-  || fail "the agent was not launched through the configured terminal"
-grep -aqF -- "--working-directory=$repos/alpha -e opencode $repos/alpha" "$TERMINAL_LOG" \
+grep -aqF "develop -c opencode $repos/alpha" "$NIX_LOG" \
+  || fail "the agent did not run inside the repository devshell"
+grep -aqF -- "--working-directory=$repos/alpha -e sh -c" "$TERMINAL_LOG" \
   || fail "the terminal host did not receive the agent command and repository"
 grep -aqx "argv=$repos/alpha" "$AGENT_LOG" || fail "the agent was not started in the selected repository"
 grep -aqx 'stdin-tty=yes' "$AGENT_LOG" || fail "the agent has no stdin terminal"
