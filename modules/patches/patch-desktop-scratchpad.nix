@@ -174,13 +174,21 @@ in
 
           mmsg dispatch "toggle_named_scratchpad,$appid,none,$command" >/dev/null
 
-          client_after="$(timeout 10 mmsg watch all-clients 2>/dev/null |
+          client_after="$(timeout 10 mmsg watch focusing-client 2>/dev/null |
             jq -c --unbuffered --arg appid "$appid" '
-              [.clients[]? | select(.appid == $appid and .is_visible == true)] | first // empty' |
+              select(.appid == $appid) |
+              {
+                id: .id,
+                monitor: (.monitor // ""),
+                x: ((.x // 0) | floor),
+                y: ((.y // 0) | floor)
+              }' |
             head -n 1 || true)"
           [ -n "$client_after" ] || exit 0
           id="$(printf '%s' "$client_after" | jq -r '.id // empty' 2>/dev/null || true)"
           client_monitor="$(printf '%s' "$client_after" | jq -r '.monitor // empty' 2>/dev/null || true)"
+          current_x="$(printf '%s' "$client_after" | jq -r '.x // empty' 2>/dev/null || true)"
+          current_y="$(printf '%s' "$client_after" | jq -r '.y // empty' 2>/dev/null || true)"
           [ -n "$id" ] || exit 0
 
           saved="$(read_saved_geometry)"
@@ -215,8 +223,23 @@ in
           if [ "$target_y" -lt "$mon_y" ]; then target_y=$mon_y; fi
           if [ "$target_x" -gt "$max_x" ]; then target_x=$max_x; fi
           if [ "$target_y" -gt "$max_y" ]; then target_y=$max_y; fi
+          if ! [[ "$current_x" =~ ^-?[0-9]+$ ]] || ! [[ "$current_y" =~ ^-?[0-9]+$ ]]; then
+            exit 0
+          fi
+          delta_x=$((target_x - current_x))
+          delta_y=$((target_y - current_y))
+          if [ "$delta_x" -lt 0 ]; then
+            move_x="$delta_x"
+          else
+            move_x="+$delta_x"
+          fi
+          if [ "$delta_y" -lt 0 ]; then
+            move_y="$delta_y"
+          else
+            move_y="+$delta_y"
+          fi
           logline "restore position $target_x,$target_y on monitor $client_monitor client $id"
-          mmsg dispatch "movewin,$target_x,$target_y" "client,$id" >/dev/null 2>&1 || true
+          mmsg dispatch "movewin,$move_x,$move_y" "client,$id" >/dev/null 2>&1 || true
         '';
       };
     in

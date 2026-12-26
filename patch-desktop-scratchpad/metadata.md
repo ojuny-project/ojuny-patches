@@ -45,14 +45,16 @@ app as a named scratchpad so Mango keeps it floating and toggles visibility.
 The bind launches `ojuny-desktop-scratchpad-toggle`. The script follows the quake
 scratchpad flow: it queries `mmsg` clients and monitors, saves the visible or
 hidden window size and offset from its monitor's top-left corner before toggling,
-calls `toggle_named_scratchpad`, waits for the visible client through
-`watch all-clients`, and always restores the saved size with `resizewin` and the
+calls `toggle_named_scratchpad`, waits for the focused client through
+`watch focusing-client`, and always restores the saved size with `resizewin` and the
 saved monitor-relative position with `movewin`. The geometry is stored under
 `$XDG_STATE_HOME/ojuny/desktop-scratchpad/size` (default
 `~/.local/state/ojuny/desktop-scratchpad/size`) as width, height, and
 monitor-relative x and y, so it survives app and session restarts. Restored
 positions are clamped to the target monitor when the saved offset would place
-the window outside it. An older two-field state file restores size only until a
+the window outside it. Position restoration sends signed relative deltas to
+`movewin` so monitors positioned at negative layout coordinates are not parsed
+as relative decrements. An older two-field state file restores size only until a
 window geometry is captured from a running client or the next hide.
 
 ## Removal
