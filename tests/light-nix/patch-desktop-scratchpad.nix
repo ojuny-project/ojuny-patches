@@ -89,6 +89,7 @@ in
     && lib.hasInfix "toggle_named_scratchpad" source
     && lib.hasInfix "resizewin" source
     && lib.hasInfix "movewin" source
+    && lib.hasInfix "watch all-clients" source
     && lib.hasInfix "desktop-scratchpad/size" source
     && lib.hasInfix "read_saved_geometry" source
     && lib.hasInfix "save_geometry" source
