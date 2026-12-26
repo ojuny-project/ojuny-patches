@@ -88,9 +88,9 @@ in
     lib.hasInfix "desktop-scratchpad-toggle" source
     && lib.hasInfix "toggle_named_scratchpad" source
     && lib.hasInfix "resizewin" source
-    && lib.hasInfix "centerwin" source
+    && lib.hasInfix "movewin" source
     && lib.hasInfix "desktop-scratchpad/size" source
-    && lib.hasInfix "read_saved_size" source
-    && lib.hasInfix "save_size" source
+    && lib.hasInfix "read_saved_geometry" source
+    && lib.hasInfix "save_geometry" source
   );
 }

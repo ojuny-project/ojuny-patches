@@ -1,6 +1,6 @@
 name: Desktop Scratchpad
 id: patch-desktop-scratchpad
-description: Installs Desktop Scratchpad from the desktop-scratchpad flake input and binds it as a Mango named scratchpad with configurable modifiers and keys defaulting to ALT+grave, remembering the window size across hide, summon and relaunch.
+description: Installs Desktop Scratchpad from the desktop-scratchpad flake input and binds it as a Mango named scratchpad with configurable modifiers and keys defaulting to ALT+grave, remembering the window size and monitor-relative position across hide, summon and relaunch.
 dependencies:
 inputs: desktop-scratchpad
 version: 1
@@ -8,8 +8,9 @@ version: 1
 # Desktop Scratchpad
 
 Installs Desktop Scratchpad and registers it as a Mango named scratchpad. The
-default keybind is `ALT+grave`, and the window keeps its last size when toggled,
-summoned from another monitor, or launched again.
+default keybind is `ALT+grave`, and the window keeps its last size and
+monitor-relative position when toggled, summoned from another monitor, or
+launched again.
 
 ## Install and enable
 
@@ -39,16 +40,19 @@ The patch adds one Mango bind and one window rule named by the app id
 modifier list and key list are editable on the patch page. The rule marks the
 app as a named scratchpad so Mango keeps it floating and toggles visibility.
 
-## Remembered size
+## Remembered size and position
 
 The bind launches `ojuny-desktop-scratchpad-toggle`. The script follows the quake
 scratchpad flow: it queries `mmsg` clients and monitors, saves the visible
-window size when hiding or moving, calls `toggle_named_scratchpad`, and restores
-the saved size with `resizewin` when the window appears at a different size. The
-size is stored under
+window size and offset from its monitor's top-left corner when hiding or moving,
+calls `toggle_named_scratchpad`, and restores the saved size with `resizewin` and
+the saved monitor-relative position with `movewin` when the window appears
+elsewhere. The geometry is stored under
 `$XDG_STATE_HOME/ojuny/desktop-scratchpad/size` (default
-`~/.local/state/ojuny/desktop-scratchpad/size`) so it survives app and session
-restarts. The window is recentered only when a saved size is applied.
+`~/.local/state/ojuny/desktop-scratchpad/size`) as width, height, and
+monitor-relative x and y, so it survives app and session restarts. Restored
+positions are clamped to the target monitor when the saved offset would place
+the window outside it.
 
 ## Removal
 
