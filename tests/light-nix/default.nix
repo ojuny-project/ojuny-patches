@@ -25,6 +25,7 @@ in
 // (import ./patch-aux-hardware.nix arguments)
 // (import ./patch-custom-fastfetch.nix arguments)
 // (import ./patch-databases.nix arguments)
+// (import ./patch-desktop-scratchpad.nix arguments)
 // (import ./patch-distrobox.nix arguments)
 // (import ./patch-flatpak.nix arguments)
 // (import ./patch-impermanence.nix arguments)
