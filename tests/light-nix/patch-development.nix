@@ -183,6 +183,7 @@ in
     in
     helpers.check "patch-development.1-20" (
       c.systemd.user.services ? ojuny-projects-cache
+      && c.systemd.user.services ? ojuny-projects-watch
       && c.systemd.user.timers ? ojuny-projects-cache
       && c.systemd.user.timers.ojuny-projects-cache.timerConfig.OnCalendar == "*:0/15"
     );

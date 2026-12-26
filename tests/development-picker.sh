@@ -252,6 +252,25 @@ run_picker 'Open Obsidian vault' "$repos/nested"
 wait_for_log "$XDG_LOG" "obsidian://open?path=$repos/nested/notes" \
   || fail "the nested vault was not resolved to its own directory"
 
+if command -v inotifywait >/dev/null 2>&1; then
+  watch_cache="$tmp/watch-cache"
+  setsid env HOME="$tmp/home" XDG_CACHE_HOME="$watch_cache" PATH="$tmp/bin:$PATH" "$tmp/projects" --watch >"$tmp/watch.out" 2>&1 &
+  watch_pid=$!
+  sleep 1
+  mkdir -p "$repos/delta/.git"
+  found=0
+  for attempt in $(seq 1 100); do
+    if [ -s "$watch_cache/ojuny/projects.new" ] && grep -aqF "$repos/delta" "$watch_cache/ojuny/projects.new"; then
+      found=1
+      break
+    fi
+    sleep 0.1
+  done
+  kill -- -"$watch_pid" 2>/dev/null || true
+  wait "$watch_pid" 2>/dev/null || true
+  [ "$found" = 1 ] || fail "the watcher did not refresh after a repository directory appeared"
+fi
+
 template_copy="$repo_root/../ojuny-template/modules/patches/patch-development.nix"
 if [ -f "$template_copy" ]; then
   cmp -s "$source_file" "$template_copy" \
