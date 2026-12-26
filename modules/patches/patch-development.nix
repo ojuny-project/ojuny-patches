@@ -333,6 +333,7 @@
               coreutils
               git
               gnugrep
+              inotify-tools
               jq
               util-linux
               xdg-utils
@@ -348,8 +349,13 @@
         fi
 
         MODE="menu"
+        FORCE=0
         if [ "''${1:-}" = "--refresh" ]; then
           MODE="refresh"
+          [ "''${2:-}" = "--force" ] && FORCE=1
+          DIR="${cfg.projects.searchRoot}"
+        elif [ "''${1:-}" = "--watch" ]; then
+          MODE="watch"
           DIR="${cfg.projects.searchRoot}"
         else
           if ! command -v dms >/dev/null 2>&1; then
@@ -434,17 +440,56 @@
         }
 
         refresh_cache() {
+          local force="''${1:-0}"
           mkdir -p "$CACHE_DIR"
           (
-            flock -n 9 || exit 0
-            needs_scan || exit 0
+            if [ "$force" = 1 ]; then
+              flock -w 60 9 || exit 0
+            else
+              flock -n 9 || exit 0
+            fi
+            if [ "$force" = 0 ]; then
+              needs_scan || exit 0
+            fi
             generate_pending
           ) 9>"$CACHE_DIR/projects.lock"
         }
 
         if [ "$MODE" = "refresh" ]; then
-          refresh_cache
+          refresh_cache "$FORCE"
           exit 0
+        fi
+
+        if [ "$MODE" = "watch" ]; then
+          while true; do
+            mapfile -t watch_dirs < <(find "$DIR" -maxdepth 2 -type d ! -name .git 2>/dev/null)
+            if [ "''${#watch_dirs[@]}" -eq 0 ]; then
+              sleep 5
+              continue
+            fi
+            events="$(inotifywait -q -e create,delete,moved_to,moved_from --format '%e|%w|%f' "''${watch_dirs[@]}" 2>/dev/null)" || {
+              sleep 1
+              continue
+            }
+            relevant=0
+            while IFS='|' read -r flags watchdir name; do
+              [ -n "$flags" ] || continue
+              case "$flags" in
+                *ISDIR*) ;;
+                *) [ "$name" = ".git" ] || continue ;;
+              esac
+              watchdir="''${watchdir%/}"
+              if [ "$name" != ".git" ] && [ -d "$watchdir/.git" ]; then
+                continue
+              fi
+              relevant=1
+              break
+            done <<< "$events"
+            if [ "$relevant" = 1 ]; then
+              sleep 1
+              refresh_cache 1
+            fi
+          done
         fi
 
         publish_pending || true
@@ -880,6 +925,21 @@ exec "$assistant" "$@"
           serviceConfig = {
             Type = "oneshot";
             ExecStart = "${projects}/bin/projects --refresh";
+          };
+        };
+
+        systemd.user.services.ojuny-projects-watch = lib.mkIf cfg.projects.enable {
+          description = "Watch the project search root for repository changes";
+          wantedBy = [ "default.target" ];
+          after = [ "graphical-session.target" ];
+          environment = lib.optionalAttrs (searchRootNeedsEnv && config.environment.variables ? OJUNY_REPO_PATH) {
+            OJUNY_REPO_PATH = config.environment.variables.OJUNY_REPO_PATH;
+          };
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${projects}/bin/projects --watch";
+            Restart = "on-failure";
+            RestartSec = 5;
           };
         };
 

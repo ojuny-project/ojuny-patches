@@ -111,6 +111,7 @@
                   pkgs.coreutils
                   pkgs.diffutils
                   pkgs.gnugrep
+                  pkgs.inotify-tools
                   pkgs.jq
                   pkgs.procps
                   pkgs.util-linux
