@@ -1,5 +1,6 @@
 name: Custom Fastfetch
 id: patch-custom-fastfetch
+tags: desktop, system
 description: Replaces programs.fastfetch.settings through a Home Manager module when the raw settings attribute set is non-empty; an empty value keeps the template fastfetch layout, colors and logo.
 dependencies:
 version: 1

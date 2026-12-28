@@ -16,16 +16,23 @@ in
   flake.modules.nixos.patch-ai-apps =
     { config, lib, ... }:
     {
-      options.ojuny.patch.ai-apps.enable = lib.mkEnableOption "the AI desktop apps patch";
-
-      # @option widget = "switch"; label = "AI desktop apps"; group = "AI desktop apps"; order = 10; description = "Install hosted AI desktop applications and web-app presets. Nothing is installed until this is on.";
-      config.ojuny.patch.ai-apps.enable = false;
+      options = {
+        ojuny.patch.ai-apps.enable = lib.mkEnableOption "the AI desktop apps patch";
+      };
 
       imports = [ self.modules.nixos.ai-apps-backend ];
 
-      config.home-manager.sharedModules = lib.mkIf (
-        config.ojuny.patch.ai-apps.enable && (config.ojuny.patches or true)
-      ) [ self.modules.homeManager.ai-apps-backend ];
+      config = {
+        # @option widget = "switch"; label = "AI desktop apps"; group = "AI desktop apps"; order = 10; description = "Install hosted AI desktop applications and web-app presets. Nothing is installed until this is on.";
+        ojuny.patch.ai-apps.enable = false;
+
+        home-manager.sharedModules = lib.mkIf (
+          config.ojuny.patch.ai-apps.enable && (config.ojuny.patches or true)
+        ) (
+          [ self.modules.homeManager.ai-apps-backend ]
+          ++ lib.optional (inputs ? chromium-webapps) inputs.chromium-webapps.homeManagerModules.default
+        );
+      };
     };
 
   flake.modules.nixos.ai-apps-backend =
@@ -40,58 +47,60 @@ in
       active = cfg.enable && (config.ojuny.patches or true);
     in
     {
-      options.ojuny.patch.ai-apps = {
-        chatgpt = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install the ChatGPT desktop package. It is unfree, so nixpkgs.config.allowUnfree must be true.";
-        };
+      options = {
+        ojuny.patch.ai-apps = {
+          chatgpt = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install the ChatGPT desktop package. It is unfree, so nixpkgs.config.allowUnfree must be true.";
+          };
 
-        t3code = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install the T3 Code desktop package.";
-        };
+          t3code = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install the T3 Code desktop package.";
+          };
 
-        openclaw = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install the OpenClaw desktop package.";
-        };
+          openclaw = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install the OpenClaw desktop package.";
+          };
 
-        lmstudio = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Install the LM Studio desktop package.";
-        };
+          lmstudio = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install the LM Studio desktop package.";
+          };
 
-        webApps = lib.mkOption {
-          type = lib.types.attrsOf (
-            lib.types.submodule {
-              options = {
-                enable = lib.mkOption {
-                  type = lib.types.bool;
-                  default = true;
-                  description = "Install this web app.";
+          webApps = lib.mkOption {
+            type = lib.types.attrsOf (
+              lib.types.submodule {
+                options = {
+                  enable = lib.mkOption {
+                    type = lib.types.bool;
+                    default = true;
+                    description = "Install this web app.";
+                  };
+                  name = lib.mkOption {
+                    type = lib.types.str;
+                    description = "Application name.";
+                  };
+                  url = lib.mkOption {
+                    type = lib.types.str;
+                    description = "URL to open.";
+                  };
+                  icon = lib.mkOption {
+                    type = lib.types.nullOr lib.types.path;
+                    default = null;
+                    description = "Optional icon file.";
+                  };
                 };
-                name = lib.mkOption {
-                  type = lib.types.str;
-                  description = "Application name.";
-                };
-                url = lib.mkOption {
-                  type = lib.types.str;
-                  description = "URL to open.";
-                };
-                icon = lib.mkOption {
-                  type = lib.types.nullOr lib.types.path;
-                  default = null;
-                  description = "Optional icon file.";
-                };
-              };
-            }
-          );
-          default = { };
-          description = "Hosted AI web apps keyed by id. Rows without a nixpkgs desktop package live here.";
+              }
+            );
+            default = { };
+            description = "Hosted AI web apps keyed by id. Rows without a nixpkgs desktop package live here.";
+          };
         };
       };
 
@@ -169,7 +178,7 @@ in
       enabledApps = lib.filterAttrs (_: app: app.enable) cfg.webApps;
     in
     {
-      imports = lib.optional (inputs ? chromium-webapps) inputs.chromium-webapps.homeManagerModules.default;
+      options = { };
 
       config = lib.mkIf (active && hasChromiumWebapps) {
         programs.chromium-webapps.enable = lib.mkIf (enabledApps != { }) true;

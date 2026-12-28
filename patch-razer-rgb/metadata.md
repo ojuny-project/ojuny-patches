@@ -1,5 +1,6 @@
 name: Razer RGB
 id: patch-razer-rgb
+tags: hardware, desktop
 description: Enables openRazer and the ojuny-rgb systemd user daemon, which colors Razer keyboards from Stylix palette roles, Mango keymode binds, tag and volume state, and DMS night, do-not-disturb, mute and playback probes through the openRazer matrix API. Groups cover palette, volume bar, tags, keymode, state binds and menu entries.
 dependencies:
 version: 1

@@ -14,43 +14,15 @@
   flake.modules.nixos.patch-fido2 =
     { config, lib, ... }:
     {
-      options.ojuny.patch.fido2.enable = lib.mkEnableOption "FIDO2/U2F hardware authentication";
+      options = {
+        ojuny.patch.fido2.enable = lib.mkEnableOption "FIDO2/U2F hardware authentication";
+      };
 
       imports = [ self.modules.nixos.fido2-backend ];
 
       config = {
         # @option widget = "switch"; label = "FIDO2 hardware"; group = "FIDO2 hardware"; description = "Enable FIDO2/U2F security-key authentication and install the ojuny-fido2 helper.";
         ojuny.patch.fido2.enable = false;
-
-        # @option widget = "text"; label = "Auth file"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Runtime key mapping file. Keep the default unless another absolute path is required. This path is never a Nix store path.";
-        ojuny.patch.fido2.authFile = "/etc/fido2/fido2";
-
-        # @option widget = "text"; label = "Origin"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "pam_u2f origin and pamu2fcfg relying-party ID. Enrollment and PAM must use the same value.";
-        ojuny.patch.fido2.origin = "pam://ojuny";
-
-        # @option widget = "text"; label = "App ID"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "pam_u2f app ID and pamu2fcfg relying-party name. Enrollment and PAM must use the same value.";
-        ojuny.patch.fido2.appid = "pam://ojuny";
-
-        # @option widget = "dropdown"; label = "PAM control"; group = "PAM services"; advanced = true; choices = [ "sufficient" "required" ]; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "sufficient keeps the password fallback. required makes the key mandatory for login, greetd, sudo and polkit and can lock you out.";
-        ojuny.patch.fido2.control = "sufficient";
-
-        # @option widget = "switch"; label = "Touch prompt"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Add the pam_u2f cue argument so the user is told to touch the key.";
-        ojuny.patch.fido2.cue = true;
-
-        # @option widget = "switch"; label = "Console login"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key as an alternative to the password for the login PAM service.";
-        ojuny.patch.fido2.services.login = true;
-
-        # @option widget = "switch"; label = "Greeter"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key for the greetd PAM service used by the graphical login.";
-        ojuny.patch.fido2.services.greetd = true;
-
-        # @option widget = "switch"; label = "sudo"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key for sudo. With sufficient control this replaces the password, so keep it off unless that policy is intended.";
-        ojuny.patch.fido2.services.sudo = false;
-
-        # @option widget = "switch"; label = "polkit"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key for polkit-1. With sufficient control this replaces the password, so keep it off unless that policy is intended.";
-        ojuny.patch.fido2.services.polkit = false;
-
-        # @option widget = "switch"; label = "Lock screen"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Create /etc/pam.d/dankshell-u2f for the DMS lock screen. Also enable the Lock screen Security key switch.";
-        ojuny.patch.fido2.services.lock = true;
       };
     };
 
@@ -296,70 +268,102 @@
       };
     in
     {
-      options.ojuny.patch.fido2 = {
-        authFile = lib.mkOption {
-          type = lib.types.str;
-          default = "/etc/fido2/fido2";
-          description = "Runtime key mapping file. Must be an absolute path outside the Nix store.";
-        };
+      options = {
+        ojuny.patch.fido2 = {
+          authFile = lib.mkOption {
+            type = lib.types.str;
+            default = "/etc/fido2/fido2";
+            description = "Runtime key mapping file. Must be an absolute path outside the Nix store.";
+          };
 
-        origin = lib.mkOption {
-          type = lib.types.str;
-          default = "pam://ojuny";
-          description = "pam_u2f origin and pamu2fcfg relying-party ID.";
-        };
+          origin = lib.mkOption {
+            type = lib.types.str;
+            default = "pam://ojuny";
+            description = "pam_u2f origin and pamu2fcfg relying-party ID.";
+          };
 
-        appid = lib.mkOption {
-          type = lib.types.str;
-          default = "pam://ojuny";
-          description = "pam_u2f app ID and pamu2fcfg relying-party name.";
-        };
+          appid = lib.mkOption {
+            type = lib.types.str;
+            default = "pam://ojuny";
+            description = "pam_u2f app ID and pamu2fcfg relying-party name.";
+          };
 
-        control = lib.mkOption {
-          type = lib.types.enum [
-            "sufficient"
-            "required"
-          ];
-          default = "sufficient";
-          description = "PAM control for login, greetd, sudo and polkit-1. sufficient keeps password fallback.";
-        };
+          control = lib.mkOption {
+            type = lib.types.enum [
+              "sufficient"
+              "required"
+            ];
+            default = "sufficient";
+            description = "PAM control for login, greetd, sudo and polkit-1. sufficient keeps password fallback.";
+          };
 
-        cue = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Ask pam_u2f to print the touch prompt.";
-        };
-
-        services = {
-          login = lib.mkOption {
+          cue = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Wire the login PAM service.";
+            description = "Ask pam_u2f to print the touch prompt.";
           };
-          greetd = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Wire the greetd PAM service.";
-          };
-          sudo = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Wire the sudo PAM service.";
-          };
-          polkit = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Wire the polkit-1 PAM service.";
-          };
-          lock = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Create the dankshell-u2f PAM service used by DMS.";
+
+          services = {
+            login = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Wire the login PAM service.";
+            };
+            greetd = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Wire the greetd PAM service.";
+            };
+            sudo = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Wire the sudo PAM service.";
+            };
+            polkit = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Wire the polkit-1 PAM service.";
+            };
+            lock = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Create the dankshell-u2f PAM service used by DMS.";
+            };
           };
         };
       };
 
       config = lib.mkIf cfg.enable {
+        # @option widget = "text"; label = "Auth file"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Runtime key mapping file. Keep the default unless another absolute path is required. This path is never a Nix store path.";
+        ojuny.patch.fido2.authFile = "/etc/fido2/fido2";
+
+        # @option widget = "text"; label = "Origin"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "pam_u2f origin and pamu2fcfg relying-party ID. Enrollment and PAM must use the same value.";
+        ojuny.patch.fido2.origin = "pam://ojuny";
+
+        # @option widget = "text"; label = "App ID"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "pam_u2f app ID and pamu2fcfg relying-party name. Enrollment and PAM must use the same value.";
+        ojuny.patch.fido2.appid = "pam://ojuny";
+
+        # @option widget = "dropdown"; label = "PAM control"; group = "PAM services"; advanced = true; choices = [ "sufficient" "required" ]; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "sufficient keeps the password fallback. required makes the key mandatory for login, greetd, sudo and polkit and can lock you out.";
+        ojuny.patch.fido2.control = "sufficient";
+
+        # @option widget = "switch"; label = "Touch prompt"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Add the pam_u2f cue argument so the user is told to touch the key.";
+        ojuny.patch.fido2.cue = true;
+
+        # @option widget = "switch"; label = "Console login"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key as an alternative to the password for the login PAM service.";
+        ojuny.patch.fido2.services.login = true;
+
+        # @option widget = "switch"; label = "Greeter"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key for the greetd PAM service used by the graphical login.";
+        ojuny.patch.fido2.services.greetd = true;
+
+        # @option widget = "switch"; label = "sudo"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key for sudo. With sufficient control this replaces the password, so keep it off unless that policy is intended.";
+        ojuny.patch.fido2.services.sudo = false;
+
+        # @option widget = "switch"; label = "polkit"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Allow the security key for polkit-1. With sufficient control this replaces the password, so keep it off unless that policy is intended.";
+        ojuny.patch.fido2.services.polkit = false;
+
+        # @option widget = "switch"; label = "Lock screen"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Create /etc/pam.d/dankshell-u2f for the DMS lock screen. Also enable the Lock screen Security key switch.";
+        ojuny.patch.fido2.services.lock = true;
+
           assertions = [
             {
               assertion = lib.hasPrefix "/" cfg.authFile;

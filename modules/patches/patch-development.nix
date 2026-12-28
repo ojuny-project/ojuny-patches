@@ -14,115 +14,15 @@
   flake.modules.nixos.patch-development =
     { config, lib, ... }:
     {
-      options.ojuny.patch.development.enable = lib.mkEnableOption "the development patch";
+      options = {
+        ojuny.patch.development.enable = lib.mkEnableOption "the development patch";
+      };
 
       imports = [ self.modules.nixos.development-backend ];
 
       config = {
         # @option widget = "switch"; label = "Development patch"; group = "Patches"; description = "Install VSCodium, the selected language servers, optional coding agents, and project tooling.";
         ojuny.patch.development.enable = false;
-
-        # @option widget = "table-attrset"; label = "Languages"; group = "Languages"; columns = [ "enable" ]; columnTypes = [ "bool" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Languages whose LSP server, formatter, and editor extension are installed.";
-        ojuny.patch.development.languages = {
-          # @table-item label = "Nix";
-          nix = {
-            enable = true;
-          };
-          # @table-item label = "Python";
-          python = {
-            enable = true;
-          };
-          # @table-item label = "Rust";
-          rust = {
-            enable = true;
-          };
-          # @table-item label = "C";
-          c = {
-            enable = true;
-          };
-          # @table-item label = "C++";
-          cpp = {
-            enable = true;
-          };
-          # @table-item label = "Go";
-          go = {
-            enable = false;
-          };
-          # @table-item label = "TypeScript";
-          typescript = {
-            enable = false;
-          };
-          # @table-item label = "Lua";
-          lua = {
-            enable = false;
-          };
-          # @table-item label = "Bash";
-          bash = {
-            enable = true;
-          };
-          # @table-item label = "YAML";
-          yaml = {
-            enable = false;
-          };
-          # @table-item label = "JSON";
-          json = {
-            enable = false;
-          };
-          # @table-item label = "Markdown";
-          markdown = {
-            enable = false;
-          };
-        };
-
-        # @option widget = "switch"; label = "VSCodium"; group = "Editor"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install and theme VSCodium and use the nix profile as the default launcher.";
-        ojuny.patch.development.editors.vscodium.enable = true;
-
-        # @option widget = "table-attrset"; label = "Coding agents"; group = "AI"; columns = [ "enable" ]; columnTypes = [ "bool" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Opt-in coding agents. No agent is installed by the base image.";
-        ojuny.patch.development.agents = {
-          # @table-item label = "OpenCode";
-          opencode = {
-            enable = true;
-          };
-          # @table-item label = "Claude Code";
-          claude-code = {
-            enable = false;
-          };
-          # @table-item label = "Codex";
-          codex = {
-            enable = false;
-          };
-          # @table-item label = "Gemini CLI";
-          gemini-cli = {
-            enable = false;
-          };
-        };
-
-        # @option widget = "dropdown"; label = "Default agent"; group = "AI"; choices = [ "opencode" "claude-code" "codex" "gemini-cli" "none" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Agent launched by ojuny-agent. It must be enabled, or none.";
-        ojuny.patch.development.defaultAgent = "opencode";
-
-        # @option widget = "switch"; label = "Agent usage"; group = "AI"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install ojuny-agent-usage. ccusage reads Claude Code, Codex, OpenCode, and other detected coding-agent logs.";
-        ojuny.patch.development.usage.enable = true;
-
-        # @option widget = "switch"; label = "Project menu"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install the projects picker, its alias, and the Super+Shift+Tab keybind.";
-        ojuny.patch.development.projects.enable = true;
-
-        # @option widget = "text"; label = "Project search root"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Directory searched for git repositories. $OJUNY_REPO_PATH is expanded by the shell.";
-        ojuny.patch.development.projects.searchRoot = "$OJUNY_REPO_PATH/..";
-
-        # @option widget = "text"; label = "Project editor command"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Single executable used by the project picker, for example codium or code.";
-        ojuny.patch.development.projects.editorCommand = "codium";
-
-        # @option widget = "text"; label = "Project terminal command"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Terminal opened by the project picker for the chosen repository.";
-        ojuny.patch.development.projects.terminalCommand = "ghostty";
-
-        # @option widget = "text"; label = "Project agent command"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Coding agent started by the project picker inside the chosen repository.";
-        ojuny.patch.development.projects.assistantCommand = "opencode";
-
-        # @option widget = "switch"; label = "Project scaffolding"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install ojuny-devshell-new for pinned language project flakes.";
-        ojuny.patch.development.scaffold.enable = true;
-
-        # @option widget = "text"; label = "Scaffold nixpkgs revision"; group = "Projects"; advanced = true; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own pin. Leave empty to use the host nixpkgs revision.";
-        ojuny.patch.development.scaffold.nixpkgsRev = "";
 
         home-manager.sharedModules = lib.mkIf (
           config.ojuny.patch.development.enable && (config.ojuny.patches or true)
@@ -737,163 +637,267 @@ exec "$assistant" "$@"
       '';
     in
     {
-      options.ojuny.patch.development = {
-        languages = lib.mkOption {
-          type = lib.types.attrsOf (
-            lib.types.submodule {
-              options.enable = lib.mkOption {
-                type = lib.types.bool;
-                default = false;
-                description = "Enable this language's LSP, formatter, and editor integration.";
-              };
-            }
-          );
-          default = lib.genAttrs languageNames (name: {
-            enable = builtins.elem name defaultLanguages;
-          });
-          description = "Languages with an LSP server, formatter, VSCodium extension, and OpenCode LSP entry.";
-        };
-
-        editors.vscodium.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Install and configure VSCodium with the nix profile as default.";
-        };
-
-        agents = lib.mkOption {
-          type = lib.types.attrsOf (
-            lib.types.submodule {
-              options.enable = lib.mkOption {
-                type = lib.types.bool;
-                default = false;
-                description = "Install this coding agent.";
-              };
-            }
-          );
-          default = {
-            opencode.enable = true;
-            claude-code.enable = false;
-            codex.enable = false;
-            gemini-cli.enable = false;
-          };
-          description = "Opt-in coding agents. No agent is installed by the base image.";
-        };
-
-        defaultAgent = lib.mkOption {
-          type = lib.types.enum [
-            "opencode"
-            "claude-code"
-            "codex"
-            "gemini-cli"
-            "none"
-          ];
-          default = "opencode";
-          description = "Agent launched by ojuny-agent. It must be enabled, or none.";
-        };
-
-        usage.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Install ojuny-agent-usage. ccusage reads Claude Code, Codex, OpenCode, and other detected coding-agent logs.";
-        };
-
-        projects = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Install the projects picker, its alias, and its keybind.";
-          };
-          searchRoot = lib.mkOption {
-            type = lib.types.str;
-            default = "$OJUNY_REPO_PATH/..";
-            description = "Directory searched for git repositories. $OJUNY_REPO_PATH is expanded by the shell.";
-          };
-          editorCommand = lib.mkOption {
-            type = lib.types.str;
-            default = "codium";
-            description = "Single executable used by the project picker, for example codium or code.";
-          };
-          terminalCommand = lib.mkOption {
-            type = lib.types.str;
-            default = "ghostty";
-            description = "Terminal opened by the project picker for the chosen repository.";
-          };
-          assistantCommand = lib.mkOption {
-            type = lib.types.str;
-            default = "opencode";
-            description = "Coding agent started by the project picker inside the chosen repository.";
-          };
-        };
-
-        scaffold = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Install ojuny-devshell-new for pinned language project flakes.";
-          };
-          nixpkgsRev = lib.mkOption {
-            type = lib.types.str;
-            default = inputs.nixpkgs.rev or "nixos-unstable";
-            description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own nixpkgs pin.";
-          };
-          templateRepos = lib.mkOption {
-            type = lib.types.listOf (
+      options = {
+        ojuny.patch.development = {
+          languages = lib.mkOption {
+            type = lib.types.attrsOf (
               lib.types.submodule {
-                options = {
-                  name = lib.mkOption {
-                    type = lib.types.str;
-                    description = "Repository identifier used to look up the per-language template names.";
-                  };
-                  url = lib.mkOption {
-                    type = lib.types.str;
-                    description = "Pinned flake reference passed to nix flake init -t.";
-                  };
-                  priority = lib.mkOption {
-                    type = lib.types.int;
-                    default = 0;
-                    description = "Tried in ascending order; the lowest priority value wins.";
-                  };
+                options.enable = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Enable this language's LSP, formatter, and editor integration.";
                 };
               }
             );
-            default = [
-              {
-                name = "the-nix-way";
-                url = "github:the-nix-way/dev-templates/9ffac48bbda3ba44e58e250d9a57d4520ce55401";
-                priority = 10;
-              }
-              {
-                name = "NixOS";
-                url = "github:NixOS/templates/3348e5b68b7a53c1ef9d20605c3cad169f65899a";
-                priority = 20;
-              }
-            ];
-            description = "Template flake repositories tried in ascending priority order. A repository without a mapping for the requested language is skipped.";
+            default = lib.genAttrs languageNames (name: {
+              enable = builtins.elem name defaultLanguages;
+            });
+            description = "Languages with an LSP server, formatter, VSCodium extension, and OpenCode LSP entry.";
           };
+
+          editors.vscodium.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Install and configure VSCodium with the nix profile as default.";
+          };
+
+          agents = lib.mkOption {
+            type = lib.types.attrsOf (
+              lib.types.submodule {
+                options.enable = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Install this coding agent.";
+                };
+              }
+            );
+            default = {
+              opencode.enable = true;
+              claude-code.enable = false;
+              codex.enable = false;
+              gemini-cli.enable = false;
+            };
+            description = "Opt-in coding agents. No agent is installed by the base image.";
+          };
+
+          defaultAgent = lib.mkOption {
+            type = lib.types.enum [
+              "opencode"
+              "claude-code"
+              "codex"
+              "gemini-cli"
+              "none"
+            ];
+            default = "opencode";
+            description = "Agent launched by ojuny-agent. It must be enabled, or none.";
+          };
+
+          usage.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Install ojuny-agent-usage. ccusage reads Claude Code, Codex, OpenCode, and other detected coding-agent logs.";
+          };
+
+          projects = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Install the projects picker, its alias, and its keybind.";
+            };
+            searchRoot = lib.mkOption {
+              type = lib.types.str;
+              default = "$OJUNY_REPO_PATH/..";
+              description = "Directory searched for git repositories. $OJUNY_REPO_PATH is expanded by the shell.";
+            };
+            editorCommand = lib.mkOption {
+              type = lib.types.str;
+              default = "codium";
+              description = "Single executable used by the project picker, for example codium or code.";
+            };
+            terminalCommand = lib.mkOption {
+              type = lib.types.str;
+              default = "ghostty";
+              description = "Terminal opened by the project picker for the chosen repository.";
+            };
+            assistantCommand = lib.mkOption {
+              type = lib.types.str;
+              default = "opencode";
+              description = "Coding agent started by the project picker inside the chosen repository.";
+            };
+          };
+
+          scaffold = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Install ojuny-devshell-new for pinned language project flakes.";
+            };
+            nixpkgsRev = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own nixpkgs pin.";
+            };
+            templateRepos = lib.mkOption {
+              type = lib.types.listOf (
+                lib.types.submodule {
+                  options = {
+                    name = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Repository identifier used to look up the per-language template names.";
+                    };
+                    url = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Pinned flake reference passed to nix flake init -t.";
+                    };
+                    priority = lib.mkOption {
+                      type = lib.types.int;
+                      default = 0;
+                      description = "Tried in ascending order; the lowest priority value wins.";
+                    };
+                  };
+                }
+              );
+              default = [
+                {
+                  name = "the-nix-way";
+                  url = "github:the-nix-way/dev-templates/9ffac48bbda3ba44e58e250d9a57d4520ce55401";
+                  priority = 10;
+                }
+                {
+                  name = "NixOS";
+                  url = "github:NixOS/templates/3348e5b68b7a53c1ef9d20605c3cad169f65899a";
+                  priority = 20;
+                }
+              ];
+              description = "Template flake repositories tried in ascending priority order. A repository without a mapping for the requested language is skipped.";
+            };
+          };
+        };
+
+        ojuny.apps.development.aliases = lib.mkOption {
+          type = lib.types.attrsOf (
+            lib.types.submodule {
+              options = {
+                enable = lib.mkOption {
+                  type = lib.types.bool;
+                  default = true;
+                  description = "Enable this alias.";
+                };
+                value = lib.mkOption {
+                  type = lib.types.str;
+                  description = "Command the alias expands to.";
+                };
+              };
+            }
+          );
+          default = { };
+          description = "Shell aliases keyed by name, converted to environment.shellAliases.";
         };
       };
 
-      options.ojuny.apps.development.aliases = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options = {
-              enable = lib.mkOption {
-                type = lib.types.bool;
-                default = true;
-                description = "Enable this alias.";
-              };
-              value = lib.mkOption {
-                type = lib.types.str;
-                description = "Command the alias expands to.";
-              };
-            };
-          }
-        );
-        default = { };
-        description = "Shell aliases keyed by name, converted to environment.shellAliases.";
-      };
-
       config = lib.mkIf active {
+        # @option widget = "table-attrset"; label = "Languages"; group = "Languages"; columns = [ "enable" ]; columnTypes = [ "bool" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Languages whose LSP server, formatter, and editor extension are installed.";
+        ojuny.patch.development.languages = {
+          # @table-item label = "Nix";
+          nix = {
+            enable = true;
+          };
+          # @table-item label = "Python";
+          python = {
+            enable = true;
+          };
+          # @table-item label = "Rust";
+          rust = {
+            enable = true;
+          };
+          # @table-item label = "C";
+          c = {
+            enable = true;
+          };
+          # @table-item label = "C++";
+          cpp = {
+            enable = true;
+          };
+          # @table-item label = "Go";
+          go = {
+            enable = false;
+          };
+          # @table-item label = "TypeScript";
+          typescript = {
+            enable = false;
+          };
+          # @table-item label = "Lua";
+          lua = {
+            enable = false;
+          };
+          # @table-item label = "Bash";
+          bash = {
+            enable = true;
+          };
+          # @table-item label = "YAML";
+          yaml = {
+            enable = false;
+          };
+          # @table-item label = "JSON";
+          json = {
+            enable = false;
+          };
+          # @table-item label = "Markdown";
+          markdown = {
+            enable = false;
+          };
+        };
+
+        # @option widget = "switch"; label = "VSCodium"; group = "Editor"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install and theme VSCodium and use the nix profile as the default launcher.";
+        ojuny.patch.development.editors.vscodium.enable = true;
+
+        # @option widget = "table-attrset"; label = "Coding agents"; group = "AI"; columns = [ "enable" ]; columnTypes = [ "bool" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Opt-in coding agents. No agent is installed by the base image.";
+        ojuny.patch.development.agents = {
+          # @table-item label = "OpenCode";
+          opencode = {
+            enable = true;
+          };
+          # @table-item label = "Claude Code";
+          claude-code = {
+            enable = false;
+          };
+          # @table-item label = "Codex";
+          codex = {
+            enable = false;
+          };
+          # @table-item label = "Gemini CLI";
+          gemini-cli = {
+            enable = false;
+          };
+        };
+
+        # @option widget = "dropdown"; label = "Default agent"; group = "AI"; choices = [ "opencode" "claude-code" "codex" "gemini-cli" "none" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Agent launched by ojuny-agent. It must be enabled, or none.";
+        ojuny.patch.development.defaultAgent = "opencode";
+
+        # @option widget = "switch"; label = "Agent usage"; group = "AI"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install ojuny-agent-usage. ccusage reads Claude Code, Codex, OpenCode, and other detected coding-agent logs.";
+        ojuny.patch.development.usage.enable = true;
+
+        # @option widget = "switch"; label = "Project menu"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install the projects picker, its alias, and the Super+Shift+Tab keybind.";
+        ojuny.patch.development.projects.enable = true;
+
+        # @option widget = "text"; label = "Project search root"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Directory searched for git repositories. $OJUNY_REPO_PATH is expanded by the shell.";
+        ojuny.patch.development.projects.searchRoot = "$OJUNY_REPO_PATH/..";
+
+        # @option widget = "text"; label = "Project editor command"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Single executable used by the project picker, for example codium or code.";
+        ojuny.patch.development.projects.editorCommand = "codium";
+
+        # @option widget = "text"; label = "Project terminal command"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Terminal opened by the project picker for the chosen repository.";
+        ojuny.patch.development.projects.terminalCommand = "ghostty";
+
+        # @option widget = "text"; label = "Project agent command"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Coding agent started by the project picker inside the chosen repository.";
+        ojuny.patch.development.projects.assistantCommand = "opencode";
+
+        # @option widget = "switch"; label = "Project scaffolding"; group = "Projects"; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Install ojuny-devshell-new for pinned language project flakes.";
+        ojuny.patch.development.scaffold.enable = true;
+
+        # @option widget = "text"; label = "Scaffold nixpkgs revision"; group = "Projects"; advanced = true; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own pin. Leave empty to use the host nixpkgs revision.";
+        ojuny.patch.development.scaffold.nixpkgsRev = "";
+
         assertions = [
           {
             assertion = cfg.defaultAgent == "none" || (cfg.agents.${cfg.defaultAgent}.enable or false);
@@ -1233,6 +1237,8 @@ exec "$assistant" "$@"
       '';
     in
     {
+      options = { };
+
       config = lib.mkIf active {
         programs.vscodium = lib.mkIf cfg.editors.vscodium.enable {
           enable = true;

@@ -10,7 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "CATALOGUE.md"
 FIELDS = ("name", "id", "description", "dependencies", "version")
-FIELD_RE = re.compile(r"^(name|id|description|dependencies|version):[ \t]*(.*)$")
+FIELD_RE = re.compile(
+    r"^(name|id|description|dependencies|version|tags):[ \t]*(.*)$"
+)
 
 
 def parse_metadata(path: Path) -> dict[str, str]:
@@ -61,15 +63,16 @@ def main() -> int:
         "",
         f"Total patches: {len(entries)}",
         "",
-        "| ID | Name | Version | Description |",
-        "| --- | --- | --- | --- |",
+        "| ID | Name | Version | Tags | Description |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for entry in entries:
         lines.append(
-            "| {id} | {name} | {version} | {description} |".format(
+            "| {id} | {name} | {version} | {tags} | {description} |".format(
                 id=escape_cell(entry["id"]),
                 name=escape_cell(entry["name"]),
                 version=escape_cell(entry["version"]),
+                tags=escape_cell(entry.get("tags", "")),
                 description=escape_cell(entry["description"]),
             )
         )

@@ -18,28 +18,15 @@
       ...
     }:
     {
-      options.ojuny.patch.cloud-storage.enable = lib.mkEnableOption "the cloud storage patch";
+      options = {
+        ojuny.patch.cloud-storage.enable = lib.mkEnableOption "the cloud storage patch";
+      };
 
       imports = [ self.modules.nixos.cloud-storage-backend ];
 
       config = {
         # @option widget = "switch"; label = "Cloud storage"; group = "Cloud storage"; description = "Enable the cloud storage patch."
         ojuny.patch.cloud-storage.enable = false;
-
-        # @option widget = "dropdown"; label = "Provider"; group = "Cloud storage"; choices = [ "nextcloud" "owncloud" "opencloud" "seafile" ]; description = "FOSS cloud provider and desktop client."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
-        ojuny.patch.cloud-storage.provider = "nextcloud";
-
-        # @option widget = "switch"; label = "GNOME Keyring"; group = "System integration"; description = "Store client credentials in GNOME Keyring through the Secret Service API."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
-        ojuny.patch.cloud-storage.keyring = true;
-
-        # @option widget = "switch"; label = "Start in background"; group = "Nextcloud"; description = "Start the Nextcloud client without opening the main window."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
-        ojuny.patch.cloud-storage.nextcloud.startInBackground = true;
-
-        # @option widget = "text"; label = "Server URL"; group = "Nextcloud"; description = "Optional URL to prefill the next account setup. Passed as --overrideserverurl. Never a password."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
-        ojuny.patch.cloud-storage.nextcloud.serverUrl = "";
-
-        # @option widget = "text"; label = "Local folder"; group = "Nextcloud"; description = "Optional local folder to prefill the next account setup. Passed as --overridelocaldir. Use an absolute path."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
-        ojuny.patch.cloud-storage.nextcloud.localFolder = "";
 
         home-manager.sharedModules = lib.mkIf (
           config.ojuny.patch.cloud-storage.enable && (config.ojuny.patches or true)
@@ -62,80 +49,97 @@
       greetdEnabled = (config.services ? greetd) && config.services.greetd.enable;
     in
     {
-      options.ojuny.patch.cloud-storage = {
-        provider = lib.mkOption {
-          type = lib.types.enum [
-            "nextcloud"
-            "owncloud"
-            "opencloud"
-            "seafile"
-          ];
-          default = "nextcloud";
-          description = "FOSS cloud storage provider and desktop client to install.";
-        };
-
-        keyring = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Enable GNOME Keyring as the Secret Service for client credentials.";
-        };
-
-        nextcloud = {
-          package = lib.mkOption {
-            type = lib.types.package;
-            default = pkgs.nextcloud-client;
-            defaultText = lib.literalExpression "pkgs.nextcloud-client";
-            description = "Nextcloud desktop client package.";
+      options = {
+        ojuny.patch.cloud-storage = {
+          provider = lib.mkOption {
+            type = lib.types.enum [
+              "nextcloud"
+              "owncloud"
+              "opencloud"
+              "seafile"
+            ];
+            default = "nextcloud";
+            description = "FOSS cloud storage provider and desktop client to install.";
           };
-          startInBackground = lib.mkOption {
+
+          keyring = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Start the Nextcloud client without opening the main window.";
+            description = "Enable GNOME Keyring as the Secret Service for client credentials.";
           };
-          serverUrl = lib.mkOption {
-            type = lib.types.str;
-            default = "";
-            example = "https://cloud.example.com";
-            description = "Optional URL for the next Nextcloud account setup. Passed as --overrideserverurl.";
-          };
-          localFolder = lib.mkOption {
-            type = lib.types.str;
-            default = "";
-            example = "/home/den/Nextcloud";
-            description = "Optional local folder for the next Nextcloud account setup. Passed as --overridelocaldir.";
-          };
-        };
 
-        owncloud.package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.owncloud-client;
-          defaultText = lib.literalExpression "pkgs.owncloud-client";
-          description = "ownCloud desktop client package.";
-        };
+          nextcloud = {
+            package = lib.mkOption {
+              type = lib.types.package;
+              default = pkgs.nextcloud-client;
+              defaultText = lib.literalExpression "pkgs.nextcloud-client";
+              description = "Nextcloud desktop client package.";
+            };
+            startInBackground = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Start the Nextcloud client without opening the main window.";
+            };
+            serverUrl = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              example = "https://cloud.example.com";
+              description = "Optional URL for the next Nextcloud account setup. Passed as --overrideserverurl.";
+            };
+            localFolder = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              example = "/home/den/Nextcloud";
+              description = "Optional local folder for the next Nextcloud account setup. Passed as --overridelocaldir.";
+            };
+          };
 
-        opencloud = {
-          package = lib.mkOption {
+          owncloud.package = lib.mkOption {
             type = lib.types.package;
-            default = pkgs.opencloud-desktop;
-            defaultText = lib.literalExpression "pkgs.opencloud-desktop";
-            description = "OpenCloud desktop client package.";
+            default = pkgs.owncloud-client;
+            defaultText = lib.literalExpression "pkgs.owncloud-client";
+            description = "ownCloud desktop client package.";
           };
-          showOnStart = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Open the OpenCloud window on start instead of starting in the background.";
-          };
-        };
 
-        seafile.package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.seafile-client;
-          defaultText = lib.literalExpression "pkgs.seafile-client";
-          description = "Seafile desktop client package.";
+          opencloud = {
+            package = lib.mkOption {
+              type = lib.types.package;
+              default = pkgs.opencloud-desktop;
+              defaultText = lib.literalExpression "pkgs.opencloud-desktop";
+              description = "OpenCloud desktop client package.";
+            };
+            showOnStart = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Open the OpenCloud window on start instead of starting in the background.";
+            };
+          };
+
+          seafile.package = lib.mkOption {
+            type = lib.types.package;
+            default = pkgs.seafile-client;
+            defaultText = lib.literalExpression "pkgs.seafile-client";
+            description = "Seafile desktop client package.";
+          };
         };
       };
 
       config = lib.mkIf cfg.enable {
+          # @option widget = "dropdown"; label = "Provider"; group = "Cloud storage"; choices = [ "nextcloud" "owncloud" "opencloud" "seafile" ]; description = "FOSS cloud provider and desktop client."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
+          ojuny.patch.cloud-storage.provider = "nextcloud";
+
+          # @option widget = "switch"; label = "GNOME Keyring"; group = "System integration"; description = "Store client credentials in GNOME Keyring through the Secret Service API."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
+          ojuny.patch.cloud-storage.keyring = true;
+
+          # @option widget = "switch"; label = "Start in background"; group = "Nextcloud"; description = "Start the Nextcloud client without opening the main window."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
+          ojuny.patch.cloud-storage.nextcloud.startInBackground = true;
+
+          # @option widget = "text"; label = "Server URL"; group = "Nextcloud"; description = "Optional URL to prefill the next account setup. Passed as --overrideserverurl. Never a password."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
+          ojuny.patch.cloud-storage.nextcloud.serverUrl = "";
+
+          # @option widget = "text"; label = "Local folder"; group = "Nextcloud"; description = "Optional local folder to prefill the next account setup. Passed as --overridelocaldir. Use an absolute path."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
+          ojuny.patch.cloud-storage.nextcloud.localFolder = "";
+
           assertions = [
             {
               assertion =
@@ -202,6 +206,8 @@
       nextcloudPrefill = cfg.nextcloud.serverUrl != "" || cfg.nextcloud.localFolder != "";
     in
     {
+      options = { };
+
       config = lib.mkIf cfg.enable {
         services.gnome-keyring.enable = lib.mkIf cfg.keyring true;
 

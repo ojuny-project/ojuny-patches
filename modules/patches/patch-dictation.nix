@@ -13,72 +13,17 @@
 {
 
   flake.modules.nixos.patch-dictation =
-    { config, lib, pkgs, ... }:
+    { config, lib, ... }:
     {
-      options.ojuny.patch.dictation.enable = lib.mkEnableOption "the dictation patch";
+      options = {
+        ojuny.patch.dictation.enable = lib.mkEnableOption "the dictation patch";
+      };
 
       imports = [ self.modules.nixos.dictation-backend ];
 
       config = {
         # @option widget = "switch"; label = "Dictation"; group = "Patch"; groupOrder = 10; order = 10; description = "Enable speech-to-text, the hotkey, and the microphone indicator.";
         ojuny.patch.dictation.enable = false;
-
-        # @option widget = "dropdown"; label = "Backend"; group = "Backend"; groupOrder = 20; order = 10; choices = [ "voxtype" "superwhisper" ]; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Voxtype is local and installed by this patch. Superwhisper is external and needs a package.";
-        ojuny.patch.dictation.backend = "voxtype";
-
-        # @option widget = "package"; label = "Voxtype package"; group = "Voxtype"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "The nixpkgs Voxtype build. Use pkgs.voxtype-vulkan for the Vulkan variant.";
-        ojuny.patch.dictation.voxtype.package = pkgs.voxtype;
-
-        # @option widget = "text"; label = "Audio device"; group = "Voxtype"; groupOrder = 30; order = 20; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "PipeWire or PulseAudio source name. Use default for the system default microphone.";
-        ojuny.patch.dictation.voxtype.device = "default";
-
-        # @option widget = "dropdown"; label = "Model"; group = "Voxtype"; groupOrder = 30; order = 30; choices = [ "tiny.en" "base.en" "small.en" "medium" "large-v3-turbo" ]; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Whisper model name. Larger models are slower and use more memory.";
-        ojuny.patch.dictation.voxtype.model = "base.en";
-
-        # @option widget = "text"; label = "Model file"; group = "Voxtype"; groupOrder = 30; order = 40; advanced = true; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Absolute path to an existing model. When set, the download step is skipped.";
-        ojuny.patch.dictation.voxtype.modelFile = null;
-
-        # @option widget = "switch"; label = "Download model at service start"; group = "Voxtype"; groupOrder = 30; order = 50; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Run voxtype setup --download before the daemon starts. It is a no-op when the model already exists.";
-        ojuny.patch.dictation.voxtype.downloadModel = true;
-
-        # @option widget = "text"; label = "Language"; group = "Voxtype"; groupOrder = 30; order = 60; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Whisper language code, or auto for detection.";
-        ojuny.patch.dictation.voxtype.language = "en";
-
-        # @option widget = "dropdown"; label = "Output mode"; group = "Voxtype"; groupOrder = 30; order = 70; choices = [ "type" "clipboard" "paste" ]; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Type at the cursor, copy to the clipboard, or paste through the clipboard.";
-        ojuny.patch.dictation.voxtype.outputMode = "type";
-
-        # @option widget = "spin"; label = "Maximum recording seconds"; group = "Voxtype"; groupOrder = 30; order = 80; min = 5; max = 600; unit = "s"; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Safety limit on one recording.";
-        ojuny.patch.dictation.voxtype.maxDurationSecs = 60;
-
-        # @option widget = "switch"; label = "Pause media while recording"; group = "Voxtype"; groupOrder = 30; order = 90; advanced = true; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Pause MPRIS players during recording.";
-        ojuny.patch.dictation.voxtype.pauseMedia = true;
-
-        # @option widget = "package"; label = "Superwhisper package"; group = "Superwhisper"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "superwhisper"; description = "External package that provides the superwhisper command. The patch does not vendor or fetch it.";
-        ojuny.patch.dictation.superwhisper.package = null;
-
-        # @option widget = "switch"; label = "Hotkey"; group = "Hotkey"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Add the Mango key binding.";
-        ojuny.patch.dictation.hotkey.enable = true;
-
-        # @option widget = "list"; label = "Hotkey modifiers"; group = "Hotkey"; groupOrder = 50; order = 20; visibleWhen.path = "ojuny.patch.dictation.hotkey.enable"; visibleWhen.equals = true; description = "Mango modifier names.";
-        ojuny.patch.dictation.hotkey.modifier = [
-          "SUPER"
-          "CTRL"
-        ];
-
-        # @option widget = "list"; label = "Hotkey keys"; group = "Hotkey"; groupOrder = 50; order = 30; visibleWhen.path = "ojuny.patch.dictation.hotkey.enable"; visibleWhen.equals = true; description = "Mango key names.";
-        ojuny.patch.dictation.hotkey.keys = [ "X" ];
-
-        # @option widget = "switch"; label = "Microphone indicator"; group = "Indicator"; groupOrder = 60; order = 10; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Add the DMS privacy indicator to the default bar and enable its microphone icon.";
-        ojuny.patch.dictation.indicator.barWidget = true;
-
-        # @option widget = "switch"; label = "Start notification"; group = "Indicator"; groupOrder = 60; order = 20; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a short notification when recording starts.";
-        ojuny.patch.dictation.indicator.notifyStart = true;
-
-        # @option widget = "switch"; label = "Stop notification"; group = "Indicator"; groupOrder = 60; order = 30; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a short notification when recording stops and transcription begins.";
-        ojuny.patch.dictation.indicator.notifyStop = true;
-
-        # @option widget = "switch"; label = "Error notification"; group = "Indicator"; groupOrder = 60; order = 40; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a critical notification when the backend is missing or a command fails.";
-        ojuny.patch.dictation.indicator.notifyError = true;
       };
     };
 
@@ -378,123 +323,182 @@
       };
     in
     {
-      options.ojuny.patch.dictation = {
-        backend = lib.mkOption {
-          type = lib.types.str;
-          default = "voxtype";
-          description = "Selected backend name. It must exist in the effective backend table.";
-        };
-
-        backends = lib.mkOption {
-          type = lib.types.attrsOf backendType;
-          default = { };
-          description = "Additional or overriding backends keyed by backend name.";
-        };
-
-        hotkey = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Add the Mango key binding.";
-          };
-          modifier = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [
-              "SUPER"
-              "CTRL"
-            ];
-            description = "Mango modifiers for the dictation toggle.";
-          };
-          keys = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [ "X" ];
-            description = "Mango keys for the dictation toggle.";
-          };
-        };
-
-        indicator = {
-          barWidget = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Add the DMS privacy indicator to the default bar.";
-          };
-          notifyStart = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Notify when recording starts.";
-          };
-          notifyStop = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Notify when recording stops and transcription begins.";
-          };
-          notifyError = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Notify when the backend is missing or a command fails.";
-          };
-        };
-
-        voxtype = {
-          package = lib.mkOption {
-            type = lib.types.package;
-            default = pkgs.voxtype;
-            description = "Voxtype package. Use pkgs.voxtype-vulkan for the Vulkan build.";
-          };
-          device = lib.mkOption {
+      options = {
+        ojuny.patch.dictation = {
+          backend = lib.mkOption {
             type = lib.types.str;
-            default = "default";
-            description = "PipeWire or PulseAudio source name.";
+            default = "voxtype";
+            description = "Selected backend name. It must exist in the effective backend table.";
           };
-          model = lib.mkOption {
-            type = lib.types.str;
-            default = "base.en";
-            description = "Voxtype model name when no model file is set.";
+
+          backends = lib.mkOption {
+            type = lib.types.attrsOf backendType;
+            default = { };
+            description = "Additional or overriding backends keyed by backend name.";
           };
-          modelFile = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
+
+          hotkey = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Add the Mango key binding.";
+            };
+            modifier = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [
+                "SUPER"
+                "CTRL"
+              ];
+              description = "Mango modifiers for the dictation toggle.";
+            };
+            keys = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ "X" ];
+              description = "Mango keys for the dictation toggle.";
+            };
+          };
+
+          indicator = {
+            barWidget = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Add the DMS privacy indicator to the default bar.";
+            };
+            notifyStart = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Notify when recording starts.";
+            };
+            notifyStop = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Notify when recording stops and transcription begins.";
+            };
+            notifyError = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Notify when the backend is missing or a command fails.";
+            };
+          };
+
+          voxtype = {
+            package = lib.mkOption {
+              type = lib.types.package;
+              default = pkgs.voxtype;
+              description = "Voxtype package. Use pkgs.voxtype-vulkan for the Vulkan build.";
+            };
+            device = lib.mkOption {
+              type = lib.types.str;
+              default = "default";
+              description = "PipeWire or PulseAudio source name.";
+            };
+            model = lib.mkOption {
+              type = lib.types.str;
+              default = "base.en";
+              description = "Voxtype model name when no model file is set.";
+            };
+            modelFile = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Absolute path to an existing model. Skips the download step.";
+            };
+            downloadModel = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Run voxtype setup --download before the service starts.";
+            };
+            language = lib.mkOption {
+              type = lib.types.str;
+              default = "en";
+              description = "Whisper language code, or auto.";
+            };
+            outputMode = lib.mkOption {
+              type = lib.types.enum [
+                "type"
+                "clipboard"
+                "paste"
+              ];
+              default = "type";
+              description = "How transcribed text is delivered.";
+            };
+            maxDurationSecs = lib.mkOption {
+              type = lib.types.ints.between 5 600;
+              default = 60;
+              description = "Maximum recording duration in seconds.";
+            };
+            pauseMedia = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Pause MPRIS media players while recording.";
+            };
+          };
+
+          superwhisper.package = lib.mkOption {
+            type = lib.types.nullOr lib.types.package;
             default = null;
-            description = "Absolute path to an existing model. Skips the download step.";
+            description = "External Superwhisper package. The patch does not provide one.";
           };
-          downloadModel = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Run voxtype setup --download before the service starts.";
-          };
-          language = lib.mkOption {
-            type = lib.types.str;
-            default = "en";
-            description = "Whisper language code, or auto.";
-          };
-          outputMode = lib.mkOption {
-            type = lib.types.enum [
-              "type"
-              "clipboard"
-              "paste"
-            ];
-            default = "type";
-            description = "How transcribed text is delivered.";
-          };
-          maxDurationSecs = lib.mkOption {
-            type = lib.types.ints.between 5 600;
-            default = 60;
-            description = "Maximum recording duration in seconds.";
-          };
-          pauseMedia = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Pause MPRIS media players while recording.";
-          };
-        };
-
-        superwhisper.package = lib.mkOption {
-          type = lib.types.nullOr lib.types.package;
-          default = null;
-          description = "External Superwhisper package. The patch does not provide one.";
         };
       };
 
       config = lib.mkIf cfg.enable {
+        # @option widget = "dropdown"; label = "Backend"; group = "Backend"; groupOrder = 20; order = 10; choices = [ "voxtype" "superwhisper" ]; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Voxtype is local and installed by this patch. Superwhisper is external and needs a package.";
+        ojuny.patch.dictation.backend = "voxtype";
+
+        # @option widget = "package"; label = "Voxtype package"; group = "Voxtype"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "The nixpkgs Voxtype build. Use pkgs.voxtype-vulkan for the Vulkan variant.";
+        ojuny.patch.dictation.voxtype.package = pkgs.voxtype;
+
+        # @option widget = "text"; label = "Audio device"; group = "Voxtype"; groupOrder = 30; order = 20; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "PipeWire or PulseAudio source name. Use default for the system default microphone.";
+        ojuny.patch.dictation.voxtype.device = "default";
+
+        # @option widget = "dropdown"; label = "Model"; group = "Voxtype"; groupOrder = 30; order = 30; choices = [ "tiny.en" "base.en" "small.en" "medium" "large-v3-turbo" ]; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Whisper model name. Larger models are slower and use more memory.";
+        ojuny.patch.dictation.voxtype.model = "base.en";
+
+        # @option widget = "text"; label = "Model file"; group = "Voxtype"; groupOrder = 30; order = 40; advanced = true; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Absolute path to an existing model. When set, the download step is skipped.";
+        ojuny.patch.dictation.voxtype.modelFile = null;
+
+        # @option widget = "switch"; label = "Download model at service start"; group = "Voxtype"; groupOrder = 30; order = 50; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Run voxtype setup --download before the daemon starts. It is a no-op when the model already exists.";
+        ojuny.patch.dictation.voxtype.downloadModel = true;
+
+        # @option widget = "text"; label = "Language"; group = "Voxtype"; groupOrder = 30; order = 60; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Whisper language code, or auto for detection.";
+        ojuny.patch.dictation.voxtype.language = "en";
+
+        # @option widget = "dropdown"; label = "Output mode"; group = "Voxtype"; groupOrder = 30; order = 70; choices = [ "type" "clipboard" "paste" ]; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Type at the cursor, copy to the clipboard, or paste through the clipboard.";
+        ojuny.patch.dictation.voxtype.outputMode = "type";
+
+        # @option widget = "spin"; label = "Maximum recording seconds"; group = "Voxtype"; groupOrder = 30; order = 80; min = 5; max = 600; unit = "s"; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Safety limit on one recording.";
+        ojuny.patch.dictation.voxtype.maxDurationSecs = 60;
+
+        # @option widget = "switch"; label = "Pause media while recording"; group = "Voxtype"; groupOrder = 30; order = 90; advanced = true; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "voxtype"; description = "Pause MPRIS players during recording.";
+        ojuny.patch.dictation.voxtype.pauseMedia = true;
+
+        # @option widget = "package"; label = "Superwhisper package"; group = "Superwhisper"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.dictation.backend"; visibleWhen.equals = "superwhisper"; description = "External package that provides the superwhisper command. The patch does not vendor or fetch it.";
+        ojuny.patch.dictation.superwhisper.package = null;
+
+        # @option widget = "switch"; label = "Hotkey"; group = "Hotkey"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Add the Mango key binding.";
+        ojuny.patch.dictation.hotkey.enable = true;
+
+        # @option widget = "list"; label = "Hotkey modifiers"; group = "Hotkey"; groupOrder = 50; order = 20; visibleWhen.path = "ojuny.patch.dictation.hotkey.enable"; visibleWhen.equals = true; description = "Mango modifier names.";
+        ojuny.patch.dictation.hotkey.modifier = [
+          "SUPER"
+          "CTRL"
+        ];
+
+        # @option widget = "list"; label = "Hotkey keys"; group = "Hotkey"; groupOrder = 50; order = 30; visibleWhen.path = "ojuny.patch.dictation.hotkey.enable"; visibleWhen.equals = true; description = "Mango key names.";
+        ojuny.patch.dictation.hotkey.keys = [ "X" ];
+
+        # @option widget = "switch"; label = "Microphone indicator"; group = "Indicator"; groupOrder = 60; order = 10; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Add the DMS privacy indicator to the default bar and enable its microphone icon.";
+        ojuny.patch.dictation.indicator.barWidget = true;
+
+        # @option widget = "switch"; label = "Start notification"; group = "Indicator"; groupOrder = 60; order = 20; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a short notification when recording starts.";
+        ojuny.patch.dictation.indicator.notifyStart = true;
+
+        # @option widget = "switch"; label = "Stop notification"; group = "Indicator"; groupOrder = 60; order = 30; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a short notification when recording stops and transcription begins.";
+        ojuny.patch.dictation.indicator.notifyStop = true;
+
+        # @option widget = "switch"; label = "Error notification"; group = "Indicator"; groupOrder = 60; order = 40; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a critical notification when the backend is missing or a command fails.";
+        ojuny.patch.dictation.indicator.notifyError = true;
+
           assertions = [
             {
               assertion = allBackends ? ${cfg.backend};

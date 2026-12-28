@@ -61,21 +61,50 @@ option without a declaration and fails evaluation.
 ## Registry layout
 
 ```
-CATALOGUE.md               generated list of patches
-patch-<name>/metadata.md    name, id, description, dependencies, version
-modules/patches/<id>.nix    the module
-scripts/gen-catalogue.py    catalogue generator
+CATALOGUE.md                 generated list of patches
+patch-<name>/metadata.md     name, id, description, dependencies, version
+modules/patches/<id>.nix     the module
+templates/patch-template.nix default module shape
+scripts/gen-catalogue.py     catalogue generator
 ```
 
 The ID must match the directory: `patch-zed/` and
-`modules/patches/patch-zed.nix`.
+`modules/patches/patch-zed.nix`. The body after the header fields in
+`metadata.md` is the full description page for the patch and is shown when the
+catalogue entry is expanded. Add an optional `tags:` line with a comma-separated
+list so the patch can be filtered by tag; for example:
+
+```text
+tags: editors, development
+```
+
+## Module shape
+
+Patches follow the default shape in `templates/patch-template.nix`. `<namespace>`
+is the camelCase form of `<name>`; for example `my-patch` uses `myPatch`.
+
+- `flake.modules.nixos.patch-<name>` is the wrapper. It declares only
+  `ojuny.patch.<namespace>.enable`, the enable `@option` annotation and disabled
+  default, conditional backend imports, and the Home Manager
+  `home-manager.sharedModules` link.
+- `flake.modules.nixos.<name>-backend` and
+  `flake.modules.homeManager.<name>-backend` hold the implementation. Each has
+  an `options = { ... };` section for option declarations and a
+  `config = { ... };` section for option assignments, `@option` annotations and
+  gated install logic.
+- Do not put non-enable option declarations, assignments or annotations in the
+  wrapper. Put annotated assignments in backend `config`; they must not sit
+  inside `lib.mkMerge`, a list literal, `map`, `forEach`, or
+  `lib.optionalAttrs`.
 
 ## Publishing a patch
 
 Add `patch-<name>/metadata.md` and `modules/patches/patch-<name>.nix`, then run
 `python3 scripts/gen-catalogue.py` and commit the regenerated catalogue. The
 metadata needs all five fields: name, id, description, dependencies, and
-version. The description is required and must be longer than one word.
+version. The optional `tags` field is a comma-separated list. The description
+is required and must be longer than one word. The metadata body is the full
+patch page.
 `dependencies` is a comma-separated list of patch IDs. CI fails when a field is
 missing, a description is empty or one word, or the catalogue is out of date.
 
@@ -90,6 +119,7 @@ removal is manual. The registry does not review what a patch does.
 ## Documentation
 
 - [CATALOGUE.md](CATALOGUE.md): which patches exist, with version and description
+- [templates/patch-template.nix](templates/patch-template.nix): the default module shape
 - [patch-development/metadata.md](patch-development/metadata.md): a complete metadata file with install notes
 - [scripts/gen-catalogue.py](scripts/gen-catalogue.py): how the catalogue is built
 - [.github/workflows/docs.yml](.github/workflows/docs.yml): what CI checks

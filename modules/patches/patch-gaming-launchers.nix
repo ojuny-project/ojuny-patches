@@ -11,34 +11,18 @@
 { self, ... }: {
 
   flake.modules.nixos.patch-gaming-launchers =
-    { config, lib, pkgs, ... }:
+    { config, lib, ... }:
     {
-      options.ojuny.patch.gaming-launchers.enable =
-        lib.mkEnableOption "the Lutris and Heroic gaming launchers patch";
+      options = {
+        ojuny.patch.gaming-launchers.enable =
+          lib.mkEnableOption "the Lutris and Heroic gaming launchers patch";
+      };
 
       imports = [ self.modules.nixos.gaming-launchers-backend ];
 
       config = {
         # @option widget = "switch"; label = "Gaming launchers"; group = "Gaming launchers"; description = "Install Lutris and Heroic with Wine and Proton.";
         ojuny.patch.gaming-launchers.enable = false;
-
-        # @option widget = "switch"; label = "Lutris"; group = "Launchers"; description = "Install Lutris. It fetches DXVK and VKD3D on first launch."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
-        ojuny.patch.gaming-launchers.lutris.enable = true;
-
-        # @option widget = "switch"; label = "Heroic"; group = "Launchers"; description = "Install Heroic for Epic, GOG and Amazon games. It fetches its Wine and Proton runtimes on demand."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
-        ojuny.patch.gaming-launchers.heroic.enable = true;
-
-        # @option widget = "package"; label = "Wine package"; group = "Wine and Proton"; description = "System Wine build. wineWow64Packages.stable is the default; staging or stableFull are alternatives."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
-        ojuny.patch.gaming-launchers.wine.package = pkgs.wineWow64Packages.stable;
-
-        # @option widget = "switch"; label = "Winetricks"; group = "Wine and Proton"; description = "Install winetricks to add Windows runtime components to a Wine prefix."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
-        ojuny.patch.gaming-launchers.wine.winetricks = true;
-
-        # @option widget = "switch"; label = "Protontricks"; group = "Wine and Proton"; description = "Install protontricks for Steam Proton prefixes. Requires Steam and its runtime."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
-        ojuny.patch.gaming-launchers.wine.protontricks = false;
-
-        # @option widget = "switch"; label = "Proton GE for Steam"; group = "Wine and Proton"; description = "Add Proton GE to Steam Play when Steam is enabled. It is not added to system packages."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
-        ojuny.patch.gaming-launchers.protonGE = true;
       };
     };
 
@@ -71,47 +55,67 @@
       ++ wineTools;
     in
     {
-      options.ojuny.patch.gaming-launchers = {
-        lutris.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Install Lutris and its Wine, DXVK and VKD3D tooling.";
-        };
-
-        heroic.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Install Heroic Games Launcher for Epic, GOG and Amazon games.";
-        };
-
-        wine = {
-          package = lib.mkOption {
-            type = lib.types.package;
-            default = pkgs.wineWow64Packages.stable;
-            description = "System Wine build. Use wineWow64Packages.staging for staging patches, or stableFull to embed Mono and Gecko.";
-          };
-
-          winetricks = lib.mkOption {
+      options = {
+        ojuny.patch.gaming-launchers = {
+          lutris.enable = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Install winetricks for Windows runtime components in a Wine prefix.";
+            description = "Install Lutris and its Wine, DXVK and VKD3D tooling.";
           };
 
-          protontricks = lib.mkOption {
+          heroic.enable = lib.mkOption {
             type = lib.types.bool;
-            default = false;
-            description = "Install protontricks for Steam Proton prefixes. It needs Steam's runtime.";
+            default = true;
+            description = "Install Heroic Games Launcher for Epic, GOG and Amazon games.";
           };
-        };
 
-        protonGE = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Offer Proton GE to Steam Play when Steam is enabled. Lutris and Heroic download their own runtimes.";
+          wine = {
+            package = lib.mkOption {
+              type = lib.types.package;
+              default = pkgs.wineWow64Packages.stable;
+              description = "System Wine build. Use wineWow64Packages.staging for staging patches, or stableFull to embed Mono and Gecko.";
+            };
+
+            winetricks = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Install winetricks for Windows runtime components in a Wine prefix.";
+            };
+
+            protontricks = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Install protontricks for Steam Proton prefixes. It needs Steam's runtime.";
+            };
+          };
+
+          protonGE = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Offer Proton GE to Steam Play when Steam is enabled. Lutris and Heroic download their own runtimes.";
+          };
         };
       };
 
       config = lib.mkIf cfg.enable {
+        # @option widget = "switch"; label = "Lutris"; group = "Launchers"; description = "Install Lutris. It fetches DXVK and VKD3D on first launch."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
+        ojuny.patch.gaming-launchers.lutris.enable = true;
+
+        # @option widget = "switch"; label = "Heroic"; group = "Launchers"; description = "Install Heroic for Epic, GOG and Amazon games. It fetches its Wine and Proton runtimes on demand."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
+        ojuny.patch.gaming-launchers.heroic.enable = true;
+
+        # @option widget = "package"; label = "Wine package"; group = "Wine and Proton"; description = "System Wine build. wineWow64Packages.stable is the default; staging or stableFull are alternatives."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
+        ojuny.patch.gaming-launchers.wine.package = pkgs.wineWow64Packages.stable;
+
+        # @option widget = "switch"; label = "Winetricks"; group = "Wine and Proton"; description = "Install winetricks to add Windows runtime components to a Wine prefix."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
+        ojuny.patch.gaming-launchers.wine.winetricks = true;
+
+        # @option widget = "switch"; label = "Protontricks"; group = "Wine and Proton"; description = "Install protontricks for Steam Proton prefixes. Requires Steam and its runtime."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
+        ojuny.patch.gaming-launchers.wine.protontricks = false;
+
+        # @option widget = "switch"; label = "Proton GE for Steam"; group = "Wine and Proton"; description = "Add Proton GE to Steam Play when Steam is enabled. It is not added to system packages."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
+        ojuny.patch.gaming-launchers.protonGE = true;
+
           environment.systemPackages = lib.optionals launcherEnabled (launcherPackages ++ sharedPackages);
 
           hardware.graphics.enable = lib.mkIf launcherEnabled true;

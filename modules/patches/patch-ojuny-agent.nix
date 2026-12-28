@@ -14,38 +14,8 @@
   flake.modules.nixos.patch-ojuny-agent =
     { config, lib, ... }:
     {
-      options.ojuny.patch.ojuny-agent = {
-        enable = lib.mkEnableOption "the ojuny agent patch";
-        runtimeActions = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Allow the maintenance agent to ask for mutating ojuny commands. Off by default; the default profile is flake-only.";
-        };
-        assistDefault = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Open ojuny-assist instead of ojuny-agent when the ojuny-agent launcher starts OpenCode.";
-        };
-        model = lib.mkOption {
-          type = lib.types.str;
-          default = "opencode/deepseek-v4.1-flash-free";
-          description = "OpenCode model used by both agents, as provider/model.";
-        };
-        askExternalDirectories = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Ask before accessing external directories instead of denying them.";
-        };
-        buildPrompt = lib.mkOption {
-          type = lib.types.str;
-          default = "";
-          description = "Custom system prompt for the OpenCode build agent. Empty uses the built-in prompt.";
-        };
-        planPrompt = lib.mkOption {
-          type = lib.types.str;
-          default = "";
-          description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
-        };
+      options = {
+        ojuny.patch.ojuny-agent.enable = lib.mkEnableOption "the ojuny agent patch";
       };
 
       imports = [ self.modules.nixos.ojuny-agent-backend ];
@@ -53,21 +23,6 @@
       config = {
         # @option widget = "switch"; label = "Ojuny agent"; group = "Agents"; description = "Install the path-scoped maintenance agent, the read-only assistant, and the flake-safe CLI. Requires the development patch and its OpenCode agent.";
         ojuny.patch.ojuny-agent.enable = false;
-
-        # @option widget = "switch"; label = "Allow runtime actions"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Allow the maintenance agent to ask for mutating ojuny commands. Every request still needs approval, and sudo, rebuilds, and package changes stay denied.";
-        ojuny.patch.ojuny-agent.runtimeActions = false;
-
-        # @option widget = "switch"; label = "Open the assistant by default"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Start the ojuny-agent launcher in the read-only ojuny-assist agent. Off starts ojuny-agent.";
-        ojuny.patch.ojuny-agent.assistDefault = false;
-
-        # @option widget = "switch"; label = "Ask for external directories"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Ask before accessing external directories instead of denying them.";
-        ojuny.patch.ojuny-agent.askExternalDirectories = true;
-
-        # @option widget = "multiline"; label = "Build agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode build agent. Empty uses the built-in prompt.";
-        ojuny.patch.ojuny-agent.buildPrompt = "";
-
-        # @option widget = "multiline"; label = "Plan agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
-        ojuny.patch.ojuny-agent.planPrompt = "";
 
         home-manager.sharedModules = lib.mkIf (
           config.ojuny.patch.ojuny-agent.enable && (config.ojuny.patches or true)
@@ -91,7 +46,57 @@
         };
     in
     {
+      options = {
+        ojuny.patch.ojuny-agent = {
+          runtimeActions = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Allow the maintenance agent to ask for mutating ojuny commands. Off by default; the default profile is flake-only.";
+          };
+          assistDefault = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Open ojuny-assist instead of ojuny-agent when the ojuny-agent launcher starts OpenCode.";
+          };
+          model = lib.mkOption {
+            type = lib.types.str;
+            default = "opencode/deepseek-v4.1-flash-free";
+            description = "OpenCode model used by both agents, as provider/model.";
+          };
+          askExternalDirectories = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Ask before accessing external directories instead of denying them.";
+          };
+          buildPrompt = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = "Custom system prompt for the OpenCode build agent. Empty uses the built-in prompt.";
+          };
+          planPrompt = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
+          };
+        };
+      };
+
       config = lib.mkIf active {
+        # @option widget = "switch"; label = "Allow runtime actions"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Allow the maintenance agent to ask for mutating ojuny commands. Every request still needs approval, and sudo, rebuilds, and package changes stay denied.";
+        ojuny.patch.ojuny-agent.runtimeActions = false;
+
+        # @option widget = "switch"; label = "Open the assistant by default"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Start the ojuny-agent launcher in the read-only ojuny-assist agent. Off starts ojuny-agent.";
+        ojuny.patch.ojuny-agent.assistDefault = false;
+
+        # @option widget = "switch"; label = "Ask for external directories"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Ask before accessing external directories instead of denying them.";
+        ojuny.patch.ojuny-agent.askExternalDirectories = true;
+
+        # @option widget = "multiline"; label = "Build agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode build agent. Empty uses the built-in prompt.";
+        ojuny.patch.ojuny-agent.buildPrompt = "";
+
+        # @option widget = "multiline"; label = "Plan agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
+        ojuny.patch.ojuny-agent.planPrompt = "";
+
         assertions = [
           {
             assertion = development.enable;
@@ -1682,6 +1687,8 @@
           '';
     in
     {
+      options = { };
+
       config = lib.mkIf active {
         home.packages = [
           cli

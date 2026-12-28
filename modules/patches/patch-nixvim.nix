@@ -98,16 +98,21 @@ in
   flake.modules.nixos.patch-nixvim =
     { config, lib, ... }:
     {
-      options.ojuny.patch.nixvim.enable = lib.mkEnableOption "the Nixvim patch";
+      options = {
+        ojuny.patch.nixvim.enable = lib.mkEnableOption "the Nixvim patch";
+      };
+
+      imports = [ self.modules.nixos.nixvim-backend ];
 
       # @option widget = "switch"; label = "Nixvim"; group = "Nixvim"; description = "Install the Neovim editor and its language servers.";
       config.ojuny.patch.nixvim.enable = false;
 
-      imports = [ self.modules.nixos.nixvim-backend ];
-
       config.home-manager.sharedModules = lib.mkIf (
         config.ojuny.patch.nixvim.enable && (config.ojuny.patches or true)
-      ) [ self.modules.homeManager.nixvim-backend ];
+      ) (
+        [ self.modules.homeManager.nixvim-backend ]
+        ++ lib.optionals hasNixvim [ inputs.nixvim.homeManagerModules.nixvim ]
+      );
     };
 
   flake.modules.nixos.nixvim-backend =
@@ -117,33 +122,35 @@ in
       active = cfg.enable && (config.ojuny.patches or true);
     in
     {
-      options.ojuny.patch.nixvim = {
-        engine = lib.mkOption {
-          type = lib.types.enum [
-            "auto"
-            "nixvim"
-            "native"
-          ];
-          default = "auto";
-          description = "Editor engine. auto uses Nixvim when inputs.nixvim is present and native Neovim otherwise.";
-        };
+      options = {
+        ojuny.patch.nixvim = {
+          engine = lib.mkOption {
+            type = lib.types.enum [
+              "auto"
+              "nixvim"
+              "native"
+            ];
+            default = "auto";
+            description = "Editor engine. auto uses Nixvim when inputs.nixvim is present and native Neovim otherwise.";
+          };
 
-        defaultEditor = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "Set EDITOR and VISUAL to nvim. The template's global EDITOR default is micro.";
-        };
+          defaultEditor = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Set EDITOR and VISUAL to nvim. The template's global EDITOR default is micro.";
+          };
 
-        languages = lib.mkOption {
-          type = lib.types.listOf (lib.types.enum languageNames);
-          default = defaultLanguages;
-          description = "Language servers enabled in the editor.";
-        };
+          languages = lib.mkOption {
+            type = lib.types.listOf (lib.types.enum languageNames);
+            default = defaultLanguages;
+            description = "Language servers enabled in the editor.";
+          };
 
-        extraPlugins = lib.mkOption {
-          type = lib.types.listOf lib.types.package;
-          default = [ ];
-          description = "Extra vim plugins, normally used only from the advanced GUI field.";
+          extraPlugins = lib.mkOption {
+            type = lib.types.listOf lib.types.package;
+            default = [ ];
+            description = "Extra vim plugins, normally used only from the advanced GUI field.";
+          };
         };
       };
 
@@ -257,7 +264,7 @@ in
       '';
     in
     {
-      imports = lib.optionals hasNixvim [ inputs.nixvim.homeManagerModules.nixvim ];
+      options = { };
 
       config = lib.mkIf (cfg.enable && (osConfig.ojuny.patches or true)) (
         lib.mkMerge [

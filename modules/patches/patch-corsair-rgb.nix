@@ -14,7 +14,9 @@
   flake.modules.nixos.patch-corsair-rgb =
     { config, lib, ... }:
     {
-      options.ojuny.patch.corsair-rgb.enable = lib.mkEnableOption "the Corsair RGB patch";
+      options = {
+        ojuny.patch.corsair-rgb.enable = lib.mkEnableOption "the Corsair RGB patch";
+      };
 
       imports = [ self.modules.nixos.corsair-rgb-backend ];
 
@@ -22,136 +24,6 @@
         # @option widget = "switch"; label = "Corsair RGB"; group = "Corsair RGB"; groupOrder = 10; order = 10; description = "Enable ckb-next and the dynamic RGB daemon.";
         ojuny.patch.corsair-rgb.enable = false;
 
-        # @option widget = "dropdown"; label = "Ambient"; group = "Palette"; groupOrder = 20; order = 10; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color every key starts at. Pick a foreground or accent color. It is dimmed by Ambient level so the highlights stay brighter.";
-        ojuny.patch.corsair-rgb.palette.ambient = "functions";
-
-        # @option widget = "slider"; label = "Ambient level"; group = "Palette"; groupOrder = 20; order = 15; min = 0; max = 100; step = 1; unit = "%"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Brightness of the ambient background. 40 keeps the base color visible without washing out the highlights.";
-        ojuny.patch.corsair-rgb.ambientLevel = 40;
-
-        # @option widget = "dropdown"; label = "Unlit"; group = "Palette"; groupOrder = 20; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for volume-bar keys below the current volume. Pick a foreground or accent color. It is dimmed by Unlit level.";
-        ojuny.patch.corsair-rgb.palette.unlit = "functions";
-
-        # @option widget = "slider"; label = "Unlit level"; group = "Palette"; groupOrder = 20; order = 25; min = 0; max = 100; step = 1; unit = "%"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Brightness of unlit volume keys and empty tag digits.";
-        ojuny.patch.corsair-rgb.unlitLevel = 15;
-
-        # @option widget = "dropdown"; label = "Muted"; group = "Palette"; groupOrder = 20; order = 30; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Not used by built-in highlights.";
-        ojuny.patch.corsair-rgb.palette.muted = "darkForeground";
-
-        # @option widget = "dropdown"; label = "Neutral"; group = "Palette"; groupOrder = 20; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Not used by built-in highlights.";
-        ojuny.patch.corsair-rgb.palette.neutral = "defaultForeground";
-
-        # @option widget = "dropdown"; label = "Bright"; group = "Palette"; groupOrder = 20; order = 50; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for binds with no group.";
-        ojuny.patch.corsair-rgb.palette.bright = "lightForeground";
-
-        # @option widget = "dropdown"; label = "Primary"; group = "Palette"; groupOrder = 20; order = 60; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for keys bound in the active Mango keymode.";
-        ojuny.patch.corsair-rgb.palette.primary = "functions";
-
-        # @option widget = "dropdown"; label = "Secondary"; group = "Palette"; groupOrder = 20; order = 70; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for movement keymode keys and the legacy default layout.";
-        ojuny.patch.corsair-rgb.palette.secondary = "keywords";
-
-        # @option widget = "dropdown"; label = "Accent"; group = "Palette"; groupOrder = 20; order = 80; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for W, A, S, and D in default keymode.";
-        ojuny.patch.corsair-rgb.palette.accent = "support";
-
-        # @option widget = "dropdown"; label = "Success"; group = "Palette"; groupOrder = 20; order = 90; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for low-volume bars and success state rows.";
-        ojuny.patch.corsair-rgb.palette.success = "strings";
-
-        # @option widget = "dropdown"; label = "Warning"; group = "Palette"; groupOrder = 20; order = 100; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for warning state rows.";
-        ojuny.patch.corsair-rgb.palette.warning = "classes";
-
-        # @option widget = "dropdown"; label = "Attention"; group = "Palette"; groupOrder = 20; order = 110; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for mid-volume bars and attention state rows.";
-        ojuny.patch.corsair-rgb.palette.attention = "integers";
-
-        # @option widget = "dropdown"; label = "Error"; group = "Palette"; groupOrder = 20; order = 120; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for urgent tag digits, high-volume bars, and error state rows.";
-        ojuny.patch.corsair-rgb.palette.error = "variables";
-
-        # @option widget = "dropdown"; label = "Special"; group = "Palette"; groupOrder = 20; order = 130; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for System binds. Avoid deprecated on dark schemes; it is nearly black.";
-        ojuny.patch.corsair-rgb.palette.special = "keywords";
-
-        # @option widget = "slider"; label = "Gamma"; group = "Palette"; groupOrder = 20; order = 140; min = 1.0; max = 3.5; step = 0.1; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Brightness curve applied to every key color. Higher values brighten dark colors more.";
-        ojuny.patch.corsair-rgb.gamma = 2.8;
-
-        # @option widget = "text"; label = "Devices"; group = "Runtime"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "`auto` finds RGB-capable ckb-next devices. A comma-separated list forces specific devices.";
-        ojuny.patch.corsair-rgb.devices = "auto";
-
-        # @option widget = "spin"; label = "Refresh seconds"; group = "Runtime"; groupOrder = 30; order = 20; min = 5; max = 600; unit = "s"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Reapply the whole frame when no keymode, tag, DMS, or volume event arrives.";
-        ojuny.patch.corsair-rgb.refreshSeconds = 60;
-
-        # @option widget = "spin"; label = "State refresh seconds"; group = "Runtime"; groupOrder = 30; order = 30; min = 1; max = 60; unit = "s"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "How often DMS and volume state are checked.";
-        ojuny.patch.corsair-rgb.stateRefreshSeconds = 2;
-
-        # @option widget = "switch"; label = "Volume bar"; group = "Volume bar"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Light the selected keys as a bar; the number of lit keys follows the sink volume.";
-        ojuny.patch.corsair-rgb.volumeBar.enable = true;
-
-        # @option widget = "dropdown"; label = "Volume mode"; group = "Volume bar"; groupOrder = 40; order = 30; choices = [ "solid" "ramp" "heat" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "`solid` uses one color; `ramp` colors each lit key by position; `heat` colors the bar by level.";
-        ojuny.patch.corsair-rgb.volumeBar.mode = "solid";
-
-        # @option widget = "dropdown"; label = "Volume color"; group = "Volume bar"; groupOrder = 40; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for every lit key in solid mode.";
-        ojuny.patch.corsair-rgb.volumeBar.color = "functions";
-
-        # @option widget = "dropdown"; label = "Volume low"; group = "Volume bar"; groupOrder = 40; order = 50; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the low third of the bar in ramp mode, and the whole bar at low volume in heat mode.";
-        ojuny.patch.corsair-rgb.volumeBar.low = "strings";
-
-        # @option widget = "dropdown"; label = "Volume mid"; group = "Volume bar"; groupOrder = 40; order = 60; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the middle third of the bar in ramp mode, and the whole bar at mid volume in heat mode.";
-        ojuny.patch.corsair-rgb.volumeBar.mid = "integers";
-
-        # @option widget = "dropdown"; label = "Volume high"; group = "Volume bar"; groupOrder = 40; order = 70; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the high third of the bar in ramp mode, and the whole bar at high volume in heat mode.";
-        ojuny.patch.corsair-rgb.volumeBar.high = "variables";
-
-        # @option widget = "switch"; label = "Tag indicators"; group = "Tags"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Light number keys 1 to 0 for Mango tags: active, occupied, urgent, and empty.";
-        ojuny.patch.corsair-rgb.tags.enable = true;
-
-        # @option widget = "dropdown"; label = "Tag active"; group = "Tags"; groupOrder = 50; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the tag currently shown on the monitor.";
-        ojuny.patch.corsair-rgb.tags.active = "functions";
-
-        # @option widget = "dropdown"; label = "Tag occupied"; group = "Tags"; groupOrder = 50; order = 30; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for a tag that has windows but is not currently shown.";
-        ojuny.patch.corsair-rgb.tags.occupied = "defaultForeground";
-
-        # @option widget = "dropdown"; label = "Tag urgent"; group = "Tags"; groupOrder = 50; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for a tag containing an urgent window.";
-        ojuny.patch.corsair-rgb.tags.urgent = "variables";
-
-        # @option widget = "dropdown"; label = "Tag empty"; group = "Tags"; groupOrder = 50; order = 50; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for a tag with no windows.";
-        ojuny.patch.corsair-rgb.tags.empty = "comments";
-
-        # @option widget = "switch"; label = "Keymode binds"; group = "Keymode"; groupOrder = 60; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Light the keys and modifiers used by the current Mango keymode.";
-        ojuny.patch.corsair-rgb.keymode.enable = true;
-
-        # @option widget = "dropdown"; label = "Modifier color"; group = "Keymode"; groupOrder = 60; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for SUPER, SHIFT, ALT, and CTRL in active binds. Keywords keeps them distinct from the green Applications group.";
-        ojuny.patch.corsair-rgb.keymode.modifierColor = "keywords";
-
-        # @option widget = "table-list"; label = "State binds"; group = "State binds"; groupOrder = 70; order = 10; columns = [ "name" "match" "probe" "color" "enabled" ]; columnTypes = [ "str" "str" "str" "dropdown" "bool" ]; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "When the selected DMS state is active, light the keys of every bind whose action contains the match text. probe selects the state source.";
-        ojuny.patch.corsair-rgb.stateBinds = [
-          {
-            name = "Night mode";
-            match = "night";
-            probe = "dms-night";
-            color = "keywords";
-            enabled = true;
-          }
-          {
-            name = "Do not disturb";
-            match = "inhibit";
-            probe = "dms-dnd";
-            color = "classes";
-            enabled = true;
-          }
-          {
-            name = "Muted";
-            match = "mute";
-            probe = "audio-muted";
-            color = "variables";
-            enabled = true;
-          }
-          {
-            name = "Media playing";
-            match = "play";
-            probe = "media-playing";
-            color = "strings";
-            enabled = true;
-          }
-        ];
-
-        # @option widget = "switch"; label = "Ojuny menu shortcuts"; group = "Ojuny menu"; groupOrder = 80; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Add Toggle lighting, Reload lighting, and Lighting status to the Ojuny application menu opened with SUPER+X.";
-        ojuny.patch.corsair-rgb.dms.menuEntry = true;
       };
     };
 
@@ -1383,7 +1255,8 @@
       );
     in
     {
-      options.ojuny.patch.corsair-rgb = {
+      options = {
+        ojuny.patch.corsair-rgb = {
         gamma = lib.mkOption {
           type = lib.types.float;
           default = 2.8;
@@ -1594,92 +1467,221 @@
         dms = {
           menuEntry = lib.mkEnableOption "the Dynamic RGB menu entry";
         };
+        };
       };
 
-      config = lib.mkMerge [
-        (lib.mkIf active {
-          assertions = [
-            {
-              assertion = options ? desktop.ojuny.mango.binds;
-              message = "patch-corsair-rgb: desktop.ojuny.mango.binds is required for bind-driven highlighting.";
-            }
-            {
-              assertion = cfg.devices != "";
-              message = "patch-corsair-rgb: devices must not be empty.";
-            }
-            {
-              assertion = lib.all (state: !state.enabled || state.match != "") cfg.stateBinds;
-              message = "patch-corsair-rgb: every enabled stateBinds row needs a match.";
-            }
-            {
-              assertion = lib.all (
-                state:
-                builtins.elem state.probe [
-                  "dms-night"
-                  "dms-dnd"
-                  "audio-muted"
-                  "media-playing"
-                ]
-              ) cfg.stateBinds;
-              message = "patch-corsair-rgb: stateBinds.probe must be dms-night, dms-dnd, audio-muted, or media-playing.";
-            }
-            {
-              assertion = namedColorsAvailable;
-              message = "patch-corsair-rgb: Stylix and the ojuny named-colors module (flake.colors) are required for the palette.";
-            }
+      config = {
+        # @option widget = "dropdown"; label = "Ambient"; group = "Palette"; groupOrder = 20; order = 10; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color every key starts at. Pick a foreground or accent color. It is dimmed by Ambient level so the highlights stay brighter.";
+        ojuny.patch.corsair-rgb.palette.ambient = "functions";
+
+        # @option widget = "slider"; label = "Ambient level"; group = "Palette"; groupOrder = 20; order = 15; min = 0; max = 100; step = 1; unit = "%"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Brightness of the ambient background. 40 keeps the base color visible without washing out the highlights.";
+        ojuny.patch.corsair-rgb.ambientLevel = 40;
+
+        # @option widget = "dropdown"; label = "Unlit"; group = "Palette"; groupOrder = 20; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for volume-bar keys below the current volume. Pick a foreground or accent color. It is dimmed by Unlit level.";
+        ojuny.patch.corsair-rgb.palette.unlit = "functions";
+
+        # @option widget = "slider"; label = "Unlit level"; group = "Palette"; groupOrder = 20; order = 25; min = 0; max = 100; step = 1; unit = "%"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Brightness of unlit volume keys and empty tag digits.";
+        ojuny.patch.corsair-rgb.unlitLevel = 15;
+
+        # @option widget = "dropdown"; label = "Muted"; group = "Palette"; groupOrder = 20; order = 30; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Not used by built-in highlights.";
+        ojuny.patch.corsair-rgb.palette.muted = "darkForeground";
+
+        # @option widget = "dropdown"; label = "Neutral"; group = "Palette"; groupOrder = 20; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Not used by built-in highlights.";
+        ojuny.patch.corsair-rgb.palette.neutral = "defaultForeground";
+
+        # @option widget = "dropdown"; label = "Bright"; group = "Palette"; groupOrder = 20; order = 50; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for binds with no group.";
+        ojuny.patch.corsair-rgb.palette.bright = "lightForeground";
+
+        # @option widget = "dropdown"; label = "Primary"; group = "Palette"; groupOrder = 20; order = 60; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for keys bound in the active Mango keymode.";
+        ojuny.patch.corsair-rgb.palette.primary = "functions";
+
+        # @option widget = "dropdown"; label = "Secondary"; group = "Palette"; groupOrder = 20; order = 70; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for movement keymode keys and the legacy default layout.";
+        ojuny.patch.corsair-rgb.palette.secondary = "keywords";
+
+        # @option widget = "dropdown"; label = "Accent"; group = "Palette"; groupOrder = 20; order = 80; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for W, A, S, and D in default keymode.";
+        ojuny.patch.corsair-rgb.palette.accent = "support";
+
+        # @option widget = "dropdown"; label = "Success"; group = "Palette"; groupOrder = 20; order = 90; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for low-volume bars and success state rows.";
+        ojuny.patch.corsair-rgb.palette.success = "strings";
+
+        # @option widget = "dropdown"; label = "Warning"; group = "Palette"; groupOrder = 20; order = 100; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for warning state rows.";
+        ojuny.patch.corsair-rgb.palette.warning = "classes";
+
+        # @option widget = "dropdown"; label = "Attention"; group = "Palette"; groupOrder = 20; order = 110; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for mid-volume bars and attention state rows.";
+        ojuny.patch.corsair-rgb.palette.attention = "integers";
+
+        # @option widget = "dropdown"; label = "Error"; group = "Palette"; groupOrder = 20; order = 120; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for urgent tag digits, high-volume bars, and error state rows.";
+        ojuny.patch.corsair-rgb.palette.error = "variables";
+
+        # @option widget = "dropdown"; label = "Special"; group = "Palette"; groupOrder = 20; order = 130; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for System binds. Avoid deprecated on dark schemes; it is nearly black.";
+        ojuny.patch.corsair-rgb.palette.special = "keywords";
+
+        # @option widget = "slider"; label = "Gamma"; group = "Palette"; groupOrder = 20; order = 140; min = 1.0; max = 3.5; step = 0.1; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Brightness curve applied to every key color. Higher values brighten dark colors more.";
+        ojuny.patch.corsair-rgb.gamma = 2.8;
+
+        # @option widget = "text"; label = "Devices"; group = "Runtime"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "`auto` finds RGB-capable ckb-next devices. A comma-separated list forces specific devices.";
+        ojuny.patch.corsair-rgb.devices = "auto";
+
+        # @option widget = "spin"; label = "Refresh seconds"; group = "Runtime"; groupOrder = 30; order = 20; min = 5; max = 600; unit = "s"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Reapply the whole frame when no keymode, tag, DMS, or volume event arrives.";
+        ojuny.patch.corsair-rgb.refreshSeconds = 60;
+
+        # @option widget = "spin"; label = "State refresh seconds"; group = "Runtime"; groupOrder = 30; order = 30; min = 1; max = 60; unit = "s"; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "How often DMS and volume state are checked.";
+        ojuny.patch.corsair-rgb.stateRefreshSeconds = 2;
+
+        # @option widget = "switch"; label = "Volume bar"; group = "Volume bar"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Light the selected keys as a bar; the number of lit keys follows the sink volume.";
+        ojuny.patch.corsair-rgb.volumeBar.enable = true;
+
+        # @option widget = "dropdown"; label = "Volume mode"; group = "Volume bar"; groupOrder = 40; order = 30; choices = [ "solid" "ramp" "heat" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "`solid` uses one color; `ramp` colors each lit key by position; `heat` colors the bar by level.";
+        ojuny.patch.corsair-rgb.volumeBar.mode = "solid";
+
+        # @option widget = "dropdown"; label = "Volume color"; group = "Volume bar"; groupOrder = 40; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for every lit key in solid mode.";
+        ojuny.patch.corsair-rgb.volumeBar.color = "functions";
+
+        # @option widget = "dropdown"; label = "Volume low"; group = "Volume bar"; groupOrder = 40; order = 50; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the low third of the bar in ramp mode, and the whole bar at low volume in heat mode.";
+        ojuny.patch.corsair-rgb.volumeBar.low = "strings";
+
+        # @option widget = "dropdown"; label = "Volume mid"; group = "Volume bar"; groupOrder = 40; order = 60; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the middle third of the bar in ramp mode, and the whole bar at mid volume in heat mode.";
+        ojuny.patch.corsair-rgb.volumeBar.mid = "integers";
+
+        # @option widget = "dropdown"; label = "Volume high"; group = "Volume bar"; groupOrder = 40; order = 70; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the high third of the bar in ramp mode, and the whole bar at high volume in heat mode.";
+        ojuny.patch.corsair-rgb.volumeBar.high = "variables";
+
+        # @option widget = "switch"; label = "Tag indicators"; group = "Tags"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Light number keys 1 to 0 for Mango tags: active, occupied, urgent, and empty.";
+        ojuny.patch.corsair-rgb.tags.enable = true;
+
+        # @option widget = "dropdown"; label = "Tag active"; group = "Tags"; groupOrder = 50; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for the tag currently shown on the monitor.";
+        ojuny.patch.corsair-rgb.tags.active = "functions";
+
+        # @option widget = "dropdown"; label = "Tag occupied"; group = "Tags"; groupOrder = 50; order = 30; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for a tag that has windows but is not currently shown.";
+        ojuny.patch.corsair-rgb.tags.occupied = "defaultForeground";
+
+        # @option widget = "dropdown"; label = "Tag urgent"; group = "Tags"; groupOrder = 50; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for a tag containing an urgent window.";
+        ojuny.patch.corsair-rgb.tags.urgent = "variables";
+
+        # @option widget = "dropdown"; label = "Tag empty"; group = "Tags"; groupOrder = 50; order = 50; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for a tag with no windows.";
+        ojuny.patch.corsair-rgb.tags.empty = "comments";
+
+        # @option widget = "switch"; label = "Keymode binds"; group = "Keymode"; groupOrder = 60; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Light the keys and modifiers used by the current Mango keymode.";
+        ojuny.patch.corsair-rgb.keymode.enable = true;
+
+        # @option widget = "dropdown"; label = "Modifier color"; group = "Keymode"; groupOrder = 60; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Color for SUPER, SHIFT, ALT, and CTRL in active binds. Keywords keeps them distinct from the green Applications group.";
+        ojuny.patch.corsair-rgb.keymode.modifierColor = "keywords";
+
+        # @option widget = "table-list"; label = "State binds"; group = "State binds"; groupOrder = 70; order = 10; columns = [ "name" "match" "probe" "color" "enabled" ]; columnTypes = [ "str" "str" "str" "dropdown" "bool" ]; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" ]; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "When the selected DMS state is active, light the keys of every bind whose action contains the match text. probe selects the state source.";
+        ojuny.patch.corsair-rgb.stateBinds = [
+          {
+            name = "Night mode";
+            match = "night";
+            probe = "dms-night";
+            color = "keywords";
+            enabled = true;
+          }
+          {
+            name = "Do not disturb";
+            match = "inhibit";
+            probe = "dms-dnd";
+            color = "classes";
+            enabled = true;
+          }
+          {
+            name = "Muted";
+            match = "mute";
+            probe = "audio-muted";
+            color = "variables";
+            enabled = true;
+          }
+          {
+            name = "Media playing";
+            match = "play";
+            probe = "media-playing";
+            color = "strings";
+            enabled = true;
+          }
+        ];
+
+        # @option widget = "switch"; label = "Ojuny menu shortcuts"; group = "Ojuny menu"; groupOrder = 80; order = 10; visibleWhen.path = "ojuny.patch.corsair-rgb.enable"; visibleWhen.equals = true; description = "Add Toggle lighting, Reload lighting, and Lighting status to the Ojuny application menu opened with SUPER+X.";
+        ojuny.patch.corsair-rgb.dms.menuEntry = true;
+
+        assertions = lib.mkIf active [
+          {
+            assertion = options ? desktop.ojuny.mango.binds;
+            message = "patch-corsair-rgb: desktop.ojuny.mango.binds is required for bind-driven highlighting.";
+          }
+          {
+            assertion = cfg.devices != "";
+            message = "patch-corsair-rgb: devices must not be empty.";
+          }
+          {
+            assertion = lib.all (state: !state.enabled || state.match != "") cfg.stateBinds;
+            message = "patch-corsair-rgb: every enabled stateBinds row needs a match.";
+          }
+          {
+            assertion = lib.all (
+              state:
+              builtins.elem state.probe [
+                "dms-night"
+                "dms-dnd"
+                "audio-muted"
+                "media-playing"
+              ]
+            ) cfg.stateBinds;
+            message = "patch-corsair-rgb: stateBinds.probe must be dms-night, dms-dnd, audio-muted, or media-playing.";
+          }
+          {
+            assertion = namedColorsAvailable;
+            message = "patch-corsair-rgb: Stylix and the ojuny named-colors module (flake.colors) are required for the palette.";
+          }
+        ];
+
+        hardware.ckb-next.enable = lib.mkIf active true;
+
+        environment.systemPackages = lib.mkIf (active && namedColorsAvailable) [ ojunyRgb ];
+
+        systemd.user.services.ojuny-rgb = lib.mkIf (active && namedColorsAvailable) {
+          description = "Ojuny Corsair RGB daemon";
+          wantedBy = [ "default.target" ];
+          restartTriggers = [
+            rgbConfig
+            bindsJson
+            pythonScript
           ];
-
-          hardware.ckb-next.enable = true;
-        })
-        (lib.mkIf (active && namedColorsAvailable) {
-          environment.systemPackages = [ ojunyRgb ];
-
-          systemd.user.services.ojuny-rgb = {
-            description = "Ojuny Corsair RGB daemon";
-            wantedBy = [ "default.target" ];
-            restartTriggers = [
-              rgbConfig
-              bindsJson
-              pythonScript
-            ];
-            serviceConfig = {
-              Type = "simple";
-              ExecStart = "${ojunyRgb}/bin/ojuny-rgb run --config ${rgbConfig} --binds ${bindsJson}";
-              Restart = "on-failure";
-              RestartSec = 2;
-              TimeoutStopSec = 10;
-            };
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${ojunyRgb}/bin/ojuny-rgb run --config ${rgbConfig} --binds ${bindsJson}";
+            Restart = "on-failure";
+            RestartSec = 2;
+            TimeoutStopSec = 10;
           };
-        })
-        (lib.optionalAttrs (options ? desktop.ojuny.dankMenu) {
-          desktop.ojuny.dankMenu.extraEntries =
-            lib.mkIf (active && namedColorsAvailable && cfg.dms.menuEntry)
-              {
-                "trigger.ojuny-rgb" = {
-                  icon = "lightbulb";
-                  label = "Dynamic RGB";
-                  aliases = [
-                    "rgb"
-                    "keyboard"
-                  ];
-                };
-                "trigger.ojuny-rgb.toggle" = {
-                  icon = "toggle_on";
-                  label = "Toggle lighting";
-                  action = "${ojunyRgb}/bin/ojuny-rgb toggle";
-                };
-                "trigger.ojuny-rgb.reload" = {
-                  icon = "refresh";
-                  label = "Reload lighting";
-                  action = "${ojunyRgb}/bin/ojuny-rgb reload";
-                };
-                "trigger.ojuny-rgb.status" = {
-                  icon = "info";
-                  label = "Lighting status";
-                  action = "ghostty -e sh -c '${ojunyRgb}/bin/ojuny-rgb status; printf \"\\nPress Enter to close.\\n\"; read -r _'";
-                };
-              };
-        })
-      ];
+        };
+
+      } // lib.optionalAttrs (options ? desktop.ojuny.dankMenu) {
+        desktop.ojuny.dankMenu.extraEntries = lib.mkIf (
+          active && namedColorsAvailable && cfg.dms.menuEntry
+        ) {
+          "trigger.ojuny-rgb" = {
+            icon = "lightbulb";
+            label = "Dynamic RGB";
+            aliases = [
+              "rgb"
+              "keyboard"
+            ];
+          };
+          "trigger.ojuny-rgb.toggle" = {
+            icon = "toggle_on";
+            label = "Toggle lighting";
+            action = "${ojunyRgb}/bin/ojuny-rgb toggle";
+          };
+          "trigger.ojuny-rgb.reload" = {
+            icon = "refresh";
+            label = "Reload lighting";
+            action = "${ojunyRgb}/bin/ojuny-rgb reload";
+          };
+          "trigger.ojuny-rgb.status" = {
+            icon = "info";
+            label = "Lighting status";
+            action = "ghostty -e sh -c '${ojunyRgb}/bin/ojuny-rgb status; printf \"\\nPress Enter to close.\\n\"; read -r _'";
+          };
+        };
+      };
     };
 }

@@ -18,19 +18,9 @@ in
   flake.modules.nixos.patch-zen-browser =
     { config, lib, ... }:
     {
-      options.ojuny.patch.zen-browser = {
-        enable = lib.mkEnableOption "Zen Browser";
-
-        defaultBrowser = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Register Zen as the default browser for web, PDF, and mail links.";
-        };
-
-        browserBind = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Force the Mango browser keybind to Zen even when Zen is not the registered default browser.";
+      options = {
+        ojuny.patch.zen-browser = {
+          enable = lib.mkEnableOption "Zen Browser";
         };
       };
 
@@ -39,12 +29,6 @@ in
       config = {
         # @option widget = "switch"; label = "Zen Browser"; group = "Zen Browser"; description = "Install Zen Browser.";
         ojuny.patch.zen-browser.enable = false;
-
-        # @option widget = "switch"; label = "Default browser"; group = "Zen Browser"; visibleWhen.path = "ojuny.patch.zen-browser.enable"; visibleWhen.equals = true; description = "Register Zen for web, PDF, and mail links.";
-        ojuny.patch.zen-browser.defaultBrowser = true;
-
-        # @option widget = "switch"; label = "Browser keybind"; group = "Zen Browser"; visibleWhen.path = "ojuny.patch.zen-browser.enable"; visibleWhen.equals = true; description = "Force the Mango browser keybind to Zen even when Zen is not the registered default.";
-        ojuny.patch.zen-browser.browserBind = true;
       };
     };
 
@@ -70,7 +54,29 @@ in
       };
     in
     {
+      options = {
+        ojuny.patch.zen-browser = {
+          defaultBrowser = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Register Zen as the default browser for web, PDF, and mail links.";
+          };
+
+          browserBind = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Force the Mango browser keybind to Zen even when Zen is not the registered default browser.";
+          };
+        };
+      };
+
       config = lib.mkIf cfg.enable {
+        # @option widget = "switch"; label = "Default browser"; group = "Zen Browser"; visibleWhen.path = "ojuny.patch.zen-browser.enable"; visibleWhen.equals = true; description = "Register Zen for web, PDF, and mail links.";
+        ojuny.patch.zen-browser.defaultBrowser = true;
+
+        # @option widget = "switch"; label = "Browser keybind"; group = "Zen Browser"; visibleWhen.path = "ojuny.patch.zen-browser.enable"; visibleWhen.equals = true; description = "Force the Mango browser keybind to Zen even when Zen is not the registered default.";
+        ojuny.patch.zen-browser.browserBind = true;
+
         assertions = [
           {
             assertion = hasZen;

@@ -33,14 +33,16 @@ let
   hasSops = inputs ? sops-nix;
 in
 {
-  flake.modules.nixos."patch-secrets" =
+  flake.modules.nixos.patch-secrets =
     {
       config,
       lib,
       ...
     }:
     {
-      options.ojuny.patch.secrets.enable = lib.mkEnableOption "the age or sops secrets patch";
+      options = {
+        ojuny.patch.secrets.enable = lib.mkEnableOption "the age or sops secrets patch";
+      };
 
       imports = lib.optionals hasSops [ inputs.sops-nix.nixosModules.sops ] ++ [
         self.modules.nixos.secrets-backend
@@ -49,34 +51,6 @@ in
       config = {
         # @option widget = "switch"; label = "Secrets"; group = "Secrets"; description = "Enable age-encrypted or sops secrets.";
         ojuny.patch.secrets.enable = false;
-
-        # @option widget = "dropdown"; label = "Backend"; group = "Backend"; choices = [ "age" "sops" ]; description = "age decrypts individual files. sops decrypts a sops file with the same age identity.";
-        ojuny.patch.secrets.backend = "age";
-
-        # @option widget = "path"; label = "Key file"; group = "Advanced"; hidden = true; description = "Age identity file used by the age or sops backend. It must stay outside the flake and the Nix store.";
-        ojuny.patch.secrets.keyFile = "/var/lib/ojuny-age/keys.txt";
-
-        # @option widget = "path"; label = "Sops file"; group = "Sops"; nullable = true; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "sops"; description = "Encrypted sops file in the flake, for example ./secrets.yaml.";
-        ojuny.patch.secrets.sopsFile = null;
-
-        # @option widget = "dropdown"; label = "Sops format"; group = "Sops"; choices = [ "yaml" "json" "ini" "dotenv" "binary" ]; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "sops";
-        ojuny.patch.secrets.sopsFormat = "yaml";
-
-        # @option widget = "table-attrset"; label = "Sops secrets"; group = "Sops"; columns = [ "key" "owner" "group" "mode" ]; columnTypes = [ "str" "str" "str" "str" ]; keyEditable = true; description = "Named secrets read from the sops file. The key defaults to the secret name."; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "sops";
-        ojuny.patch.secrets.sopsSecrets = { };
-
-        # @option widget = "text"; label = "Destination"; group = "Advanced"; hidden = true; description = "Runtime directory for decrypted age files."; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "age";
-        ojuny.patch.secrets.destination = "/run/secrets";
-
-        # @option widget = "table-attrset"; label = "Secret files"; group = "Secrets"; columns = [ "source" "owner" "group" "mode" ]; columnTypes = [ "str" "str" "str" "str" ]; keyEditable = true; description = "Named age files and their installed permissions."; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "age";
-        ojuny.patch.secrets.files = { };
-
-        /*
-          @insert
-          name = "secret";
-          group = "Secrets";
-          order = 10;
-        */
       };
     };
 
@@ -144,7 +118,8 @@ in
       '';
     in
     {
-      options.ojuny.patch.secrets = {
+      options = {
+        ojuny.patch.secrets = {
         backend = lib.mkOption {
           type = lib.types.enum [
             "age"
@@ -244,11 +219,40 @@ in
           default = { };
           description = "Named secrets decrypted before multi-user.target.";
         };
+        };
       };
 
-      config = lib.mkMerge [
-        (lib.mkIf cfg.enable {
-          assertions = [
+      config = lib.mkIf cfg.enable {
+        # @option widget = "dropdown"; label = "Backend"; group = "Backend"; choices = [ "age" "sops" ]; description = "age decrypts individual files. sops decrypts a sops file with the same age identity.";
+        ojuny.patch.secrets.backend = "age";
+
+        # @option widget = "path"; label = "Key file"; group = "Advanced"; hidden = true; description = "Age identity file used by the age or sops backend. It must stay outside the flake and the Nix store.";
+        ojuny.patch.secrets.keyFile = "/var/lib/ojuny-age/keys.txt";
+
+        # @option widget = "path"; label = "Sops file"; group = "Sops"; nullable = true; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "sops"; description = "Encrypted sops file in the flake, for example ./secrets.yaml.";
+        ojuny.patch.secrets.sopsFile = null;
+
+        # @option widget = "dropdown"; label = "Sops format"; group = "Sops"; choices = [ "yaml" "json" "ini" "dotenv" "binary" ]; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "sops";
+        ojuny.patch.secrets.sopsFormat = "yaml";
+
+        # @option widget = "table-attrset"; label = "Sops secrets"; group = "Sops"; columns = [ "key" "owner" "group" "mode" ]; columnTypes = [ "str" "str" "str" "str" ]; keyEditable = true; description = "Named secrets read from the sops file. The key defaults to the secret name."; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "sops";
+        ojuny.patch.secrets.sopsSecrets = { };
+
+        # @option widget = "text"; label = "Destination"; group = "Advanced"; hidden = true; description = "Runtime directory for decrypted age files."; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "age";
+        ojuny.patch.secrets.destination = "/run/secrets";
+
+        # @option widget = "table-attrset"; label = "Secret files"; group = "Secrets"; columns = [ "source" "owner" "group" "mode" ]; columnTypes = [ "str" "str" "str" "str" ]; keyEditable = true; description = "Named age files and their installed permissions."; visibleWhen.path = "ojuny.patch.secrets.backend"; visibleWhen.equals = "age";
+        ojuny.patch.secrets.files = { };
+
+        /*
+          @insert
+          name = "secret";
+          group = "Secrets";
+          order = 10;
+        */
+
+        assertions =
+          [
             {
               assertion = lib.hasPrefix "/" cfg.keyFile;
               message = "ojuny.patch.secrets.keyFile must be an absolute path";
@@ -257,10 +261,8 @@ in
               assertion = !lib.hasPrefix "/nix/store/" cfg.keyFile;
               message = "ojuny.patch.secrets.keyFile must not point into the Nix store";
             }
-          ];
-        })
-        (lib.mkIf (cfg.enable && cfg.backend == "age") {
-          assertions = [
+          ]
+          ++ lib.optionals (cfg.backend == "age") [
             {
               assertion = lib.hasPrefix "/" cfg.destination && cfg.destination != "/";
               message = "ojuny.patch.secrets.destination must be an absolute directory other than /";
@@ -277,33 +279,8 @@ in
               assertion = lib.all (file: validMode file.mode) (lib.attrValues cfg.files);
               message = "secret modes must be three or four octal digits";
             }
-          ];
-
-          environment.systemPackages = [ pkgs.age ];
-
-          systemd.services.ojuny-secrets = lib.mkIf (cfg.files != { }) {
-            description = "Decrypt age-encrypted secrets";
-            wantedBy = [ "multi-user.target" ];
-            before = [ "multi-user.target" ];
-            after = [ "local-fs.target" ];
-            unitConfig.RequiresMountsFor = cfg.keyFile;
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              UMask = "0077";
-            };
-            script = run;
-          };
-
-          systemd.targets.ojuny-secrets = {
-            description = "Age secrets are available";
-            wantedBy = [ "multi-user.target" ];
-            requires = lib.optional (cfg.files != { }) "ojuny-secrets.service";
-            after = lib.optional (cfg.files != { }) "ojuny-secrets.service";
-          };
-        })
-        (lib.mkIf (cfg.enable && cfg.backend == "sops") {
-          assertions = [
+          ]
+          ++ lib.optionals (cfg.backend == "sops") [
             {
               assertion = hasSops;
               message = "ojuny.patch.secrets backend = \"sops\" requires inputs.sops-nix. Add github:Mic92/sops-nix to the host flake or use backend = \"age\".";
@@ -321,17 +298,40 @@ in
               message = "sops secret modes must be three or four octal digits";
             }
           ];
-        })
-        (lib.mkIf (cfg.enable && cfg.backend == "sops" && hasSops && cfg.sopsFile != null) {
-          sops.defaultSopsFile = cfg.sopsFile;
-          sops.defaultSopsFormat = cfg.sopsFormat;
-          sops.age.keyFile = cfg.keyFile;
-          sops.secrets = lib.mapAttrs (name: secret: {
+
+        environment.systemPackages = lib.mkIf (cfg.backend == "age") [ pkgs.age ];
+
+        systemd.services.ojuny-secrets = lib.mkIf (cfg.backend == "age" && cfg.files != { }) {
+          description = "Decrypt age-encrypted secrets";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "multi-user.target" ];
+          after = [ "local-fs.target" ];
+          unitConfig.RequiresMountsFor = cfg.keyFile;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            UMask = "0077";
+          };
+          script = run;
+        };
+
+        systemd.targets.ojuny-secrets = lib.mkIf (cfg.backend == "age") {
+          description = "Age secrets are available";
+          wantedBy = [ "multi-user.target" ];
+          requires = lib.optional (cfg.files != { }) "ojuny-secrets.service";
+          after = lib.optional (cfg.files != { }) "ojuny-secrets.service";
+        };
+
+        sops = lib.mkIf (cfg.backend == "sops" && hasSops && cfg.sopsFile != null) {
+          defaultSopsFile = cfg.sopsFile;
+          defaultSopsFormat = cfg.sopsFormat;
+          age.keyFile = cfg.keyFile;
+          secrets = lib.mapAttrs (name: secret: {
             sopsFile = cfg.sopsFile;
             key = if secret.key != "" then secret.key else name;
             inherit (secret) owner group mode;
           }) cfg.sopsSecrets;
-        })
-      ];
+        };
+      };
     };
 }

@@ -88,11 +88,11 @@ in
     lib.hasInfix "desktop-scratchpad-toggle" source
     && lib.hasInfix "toggle_named_scratchpad" source
     && lib.hasInfix "resizewin" source
-    && lib.hasInfix "movewin" source
-    && lib.hasInfix "move_x" source
+    && lib.hasInfix "movewin,$target_x,$target_y" source
     && lib.hasInfix "watch focusing-client" source
-    && lib.hasInfix "desktop-scratchpad/size" source
-    && lib.hasInfix "read_saved_geometry" source
-    && lib.hasInfix "save_geometry" source
+    && lib.hasInfix "desktop-scratchpad-geometry" source
+    && lib.hasInfix "is_visible" source
+    && lib.hasInfix "mmsg dispatch \"minimized\"" source
+    && !(lib.hasInfix "move_x" source)
   );
 }

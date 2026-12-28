@@ -15,16 +15,15 @@
   flake.modules.nixos.patch-distrobox =
     { config, lib, ... }:
     {
-      options.ojuny.patch.distrobox.enable = lib.mkEnableOption "the Distrobox patch";
+      options = {
+        ojuny.patch.distrobox.enable = lib.mkEnableOption "the Distrobox patch";
+      };
 
       imports = [ self.modules.nixos.distrobox-backend ];
 
       config = {
         # @option widget = "switch"; label = "Distrobox patch"; group = "Patches"; description = "Enable Podman and install Distrobox.";
         ojuny.patch.distrobox.enable = false;
-
-        # @option widget = "switch"; label = "Docker compatibility"; group = "Distrobox"; visibleWhen.path = "ojuny.patch.distrobox.enable"; visibleWhen.equals = true; description = "Provide a Docker-compatible Podman socket.";
-        ojuny.patch.distrobox.dockerCompat = true;
       };
     };
 
@@ -42,13 +41,18 @@
       };
     in
     {
-      options.ojuny.patch.distrobox.dockerCompat = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Provide a Docker-compatible Podman socket.";
+      options = {
+        ojuny.patch.distrobox.dockerCompat = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Provide a Docker-compatible Podman socket.";
+        };
       };
 
       config = lib.mkIf cfg.enable {
+        # @option widget = "switch"; label = "Docker compatibility"; group = "Distrobox"; visibleWhen.path = "ojuny.patch.distrobox.enable"; visibleWhen.equals = true; description = "Provide a Docker-compatible Podman socket.";
+        ojuny.patch.distrobox.dockerCompat = true;
+
         virtualisation.podman.enable = true;
         virtualisation.podman.dockerCompat = cfg.dockerCompat;
 

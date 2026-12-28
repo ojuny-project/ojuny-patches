@@ -30,9 +30,13 @@ def main(argv: list[str]) -> int:
         assignment = None
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             match = ASSIGNMENT.match(line)
-            if match:
-                assignment = (number, match.group(1), match.group(2).strip())
-                break
+            if not match:
+                continue
+            value = match.group(2).strip()
+            if value.startswith(("lib.mkEnableOption", "lib.mkOption")):
+                continue
+            assignment = (number, match.group(1), value)
+            break
 
         if assignment is None:
             continue

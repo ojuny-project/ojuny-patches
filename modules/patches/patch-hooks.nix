@@ -14,34 +14,16 @@
   flake.modules.nixos.patch-hooks =
     { config, lib, ... }:
     {
-      options.ojuny.patch.hooks.enable = lib.mkEnableOption "typed lifecycle hooks";
+      options = {
+        ojuny.patch.hooks.enable =
+          lib.mkEnableOption "typed lifecycle hooks";
+      };
 
       imports = [ self.modules.nixos.hooks-backend ];
 
       config = {
         # @option widget = "switch"; label = "Hooks"; group = "Hooks"; groupOrder = 10; description = "Enable typed lifecycle hooks with validation, logging and retries.";
         ojuny.patch.hooks.enable = false;
-
-        # @option widget = "raw"; label = "Pre-rebuild hooks"; group = "Events"; groupOrder = 20; order = 10; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run by ojuny-rebuild before nixos-rebuild. Shape: name = { order = 100; command = [ ... ]; as = \"root\"; user = null; timeoutSeconds = 30; retries = 0; retryDelaySeconds = 5; onFailure = \"abort\"; environment = { }; };";
-        ojuny.patch.hooks.events.preRebuild = { };
-
-        # @option widget = "raw"; label = "Post-boot hooks"; group = "Events"; groupOrder = 20; order = 20; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run once per boot by the post-boot dispatcher.";
-        ojuny.patch.hooks.events.postBoot = { };
-
-        # @option widget = "raw"; label = "Post-update hooks"; group = "Events"; groupOrder = 20; order = 30; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run by ojuny-rebuild after a successful activation.";
-        ojuny.patch.hooks.events.postUpdate = { };
-
-        # @option widget = "text"; label = "Log directory"; group = "Logging"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Root directory for per-attempt hook logs.";
-        ojuny.patch.hooks.logging.directory = "/var/log/ojuny/hooks";
-
-        # @option widget = "spin"; label = "Keep logs for days"; group = "Logging"; groupOrder = 30; order = 20; min = 1; max = 365; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "The daily prune removes hook logs older than this.";
-        ojuny.patch.hooks.logging.retainDays = 30;
-
-        # @option widget = "switch"; label = "Log full command"; group = "Logging"; groupOrder = 30; order = 30; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Write the argv list to each attempt log. Off by default because arguments can contain secrets.";
-        ojuny.patch.hooks.logging.includeCommand = false;
-
-        # @option widget = "switch"; label = "Mark degraded generation"; group = "Rollback"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "When an aborting post-update hook fails, record the previous generation and exit 2 instead of silently accepting the update.";
-        ojuny.patch.hooks.rollback.markDegraded = true;
       };
     };
 
@@ -585,51 +567,74 @@
         ];
     in
     {
-      options.ojuny.patch.hooks = {
-        events = {
-          preRebuild = lib.mkOption {
-            type = hookEvents;
-            default = { };
-            description = "Hooks run by ojuny-rebuild before nixos-rebuild.";
+      options = {
+        ojuny.patch.hooks = {
+          events = {
+            preRebuild = lib.mkOption {
+              type = hookEvents;
+              default = { };
+              description = "Hooks run by ojuny-rebuild before nixos-rebuild.";
+            };
+            postBoot = lib.mkOption {
+              type = hookEvents;
+              default = { };
+              description = "Hooks run once per boot by the post-boot dispatcher.";
+            };
+            postUpdate = lib.mkOption {
+              type = hookEvents;
+              default = { };
+              description = "Hooks run by ojuny-rebuild after a successful activation.";
+            };
           };
-          postBoot = lib.mkOption {
-            type = hookEvents;
-            default = { };
-            description = "Hooks run once per boot by the post-boot dispatcher.";
-          };
-          postUpdate = lib.mkOption {
-            type = hookEvents;
-            default = { };
-            description = "Hooks run by ojuny-rebuild after a successful activation.";
-          };
-        };
 
-        logging = {
-          directory = lib.mkOption {
-            type = lib.types.str;
-            default = "/var/log/ojuny/hooks";
-            description = "Root directory for per-attempt hook logs.";
+          logging = {
+            directory = lib.mkOption {
+              type = lib.types.str;
+              default = "/var/log/ojuny/hooks";
+              description = "Root directory for per-attempt hook logs.";
+            };
+            retainDays = lib.mkOption {
+              type = lib.types.ints.positive;
+              default = 30;
+              description = "Number of days to keep hook logs.";
+            };
+            includeCommand = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Log the argv list. Off by default to avoid leaking arguments.";
+            };
           };
-          retainDays = lib.mkOption {
-            type = lib.types.ints.positive;
-            default = 30;
-            description = "Number of days to keep hook logs.";
-          };
-          includeCommand = lib.mkOption {
+
+          rollback.markDegraded = lib.mkOption {
             type = lib.types.bool;
-            default = false;
-            description = "Log the argv list. Off by default to avoid leaking arguments.";
+            default = true;
+            description = "Write a degraded marker when an aborting postUpdate hook fails.";
           };
-        };
-
-        rollback.markDegraded = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Write a degraded marker when an aborting postUpdate hook fails.";
         };
       };
 
       config = lib.mkIf (patchesEnabled && cfg.enable) {
+          # @option widget = "raw"; label = "Pre-rebuild hooks"; group = "Events"; groupOrder = 20; order = 10; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run by ojuny-rebuild before nixos-rebuild. Shape: name = { order = 100; command = [ ... ]; as = \"root\"; user = null; timeoutSeconds = 30; retries = 0; retryDelaySeconds = 5; onFailure = \"abort\"; environment = { }; };";
+          ojuny.patch.hooks.events.preRebuild = { };
+
+          # @option widget = "raw"; label = "Post-boot hooks"; group = "Events"; groupOrder = 20; order = 20; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run once per boot by the post-boot dispatcher.";
+          ojuny.patch.hooks.events.postBoot = { };
+
+          # @option widget = "raw"; label = "Post-update hooks"; group = "Events"; groupOrder = 20; order = 30; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run by ojuny-rebuild after a successful activation.";
+          ojuny.patch.hooks.events.postUpdate = { };
+
+          # @option widget = "text"; label = "Log directory"; group = "Logging"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Root directory for per-attempt hook logs.";
+          ojuny.patch.hooks.logging.directory = "/var/log/ojuny/hooks";
+
+          # @option widget = "spin"; label = "Keep logs for days"; group = "Logging"; groupOrder = 30; order = 20; min = 1; max = 365; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "The daily prune removes hook logs older than this.";
+          ojuny.patch.hooks.logging.retainDays = 30;
+
+          # @option widget = "switch"; label = "Log full command"; group = "Logging"; groupOrder = 30; order = 30; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Write the argv list to each attempt log. Off by default because arguments can contain secrets.";
+          ojuny.patch.hooks.logging.includeCommand = false;
+
+          # @option widget = "switch"; label = "Mark degraded generation"; group = "Rollback"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "When an aborting post-update hook fails, record the previous generation and exit 2 instead of silently accepting the update.";
+          ojuny.patch.hooks.rollback.markDegraded = true;
+
           assertions = hookAssertions;
 
           warnings =

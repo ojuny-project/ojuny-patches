@@ -1,5 +1,6 @@
 name: Flatpak
 id: patch-flatpak
+tags: apps, desktop
 description: Enables services.flatpak with its xdg portal integration and installs the Bazaar application store; the patch adds no Flatpak remote, so Bazaar prompts to add Flathub on first launch.
 dependencies:
 version: 1

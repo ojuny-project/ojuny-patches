@@ -133,9 +133,30 @@ in
 {
   flake.modules.nixos.patch-logitech-g13 =
     { config, lib, ... }:
+    {
+      options = {
+        ojuny.patch.logitech-g13.enable =
+          lib.mkEnableOption "the Logitech G13 patch";
+      };
+
+      imports = [ self.modules.nixos.logitech-g13-backend ];
+
+      config = {
+        # @option widget = "switch"; label = "Logitech G13"; group = "Logitech G13"; groupOrder = 10; order = 10; description = "Enable the G13 driver, LCD display and bind banks.";
+        ojuny.patch.logitech-g13.enable = false;
+
+        home-manager.sharedModules = lib.mkIf (
+          config.ojuny.patch.logitech-g13.enable && (config.ojuny.patches or true)
+        ) [ self.modules.homeManager.logitech-g13-backend ];
+      };
+    };
+
+  flake.modules.nixos.logitech-g13-backend =
+    { config, lib, pkgs, ... }:
     let
       cfg = config.ojuny.patch.logitech-g13;
       active = cfg.enable && (config.ojuny.patches or true);
+      stylixAvailable = config ? lib.stylix.colors;
 
       textOption = default: description: lib.mkOption {
         type = lib.types.str;
@@ -238,239 +259,6 @@ in
         default = "#89b4fa";
         description = "Custom LCD backlight color as #rrggbb.";
       };
-    in
-    {
-      options.ojuny.patch.logitech-g13 = {
-        enable = lib.mkEnableOption "the Logitech G13 patch";
-
-        display = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Enable the LCD render loop and detector services.";
-          };
-          refreshMs = lib.mkOption {
-            type = lib.types.int;
-            default = 500;
-            description = "LCD render interval in milliseconds.";
-          };
-          lines = lib.mkOption {
-            type = lib.types.listOf (
-              lib.types.submodule {
-                options = {
-                  line = lib.mkOption {
-                    type = lib.types.str;
-                    default = "Off";
-                    description = "LCD line content.";
-                  };
-                };
-              }
-            );
-            default = [
-              { line = "CPU - Default"; }
-              { line = "RAM - Default"; }
-              { line = "Disk - Default"; }
-              { line = "GPU - Default"; }
-              { line = "Media - Default"; }
-            ];
-            description = "LCD lines in order.";
-          };
-        };
-
-        detectors = {
-          cpu = mkDetector 1.0 { };
-          ram = mkDetector 1.0 { };
-          disk = mkDetector 2.0 {
-            mount = textOption "/" "Mount point used for disk usage and read/write rates.";
-          };
-          gpu = mkDetector 1.0 {
-            vendor = enumOption [ "auto" "nvidia" "amd" "intel" ] "auto" "GPU vendor. auto prefers a working nvidia-smi, then AMD, then Intel. Choose a vendor when detection picks the wrong GPU.";
-          };
-          network = mkDetector 1.0 {
-            interface = textOption "auto" "Network interface. auto uses the default route interface.";
-          };
-          battery = mkDetector 30.0 {
-            device = textOption "auto" "UPower battery device. auto uses the first battery.";
-          };
-          audio = mkDetector 1.0 { };
-          media = mkDetector 0.35 { };
-          workspace = mkDetector 1.0 { };
-          keymode = mkDetector 1.0 { };
-          layout = mkDetector 1.0 { };
-          clock = mkDetector 1.0 { };
-          date = mkDetector 60.0 { };
-          uptime = mkDetector 60.0 { };
-          weather = mkDetector 900.0 {
-            location = textOption "" "Location passed to wttr.in. Empty uses the request IP location.";
-          };
-          custom = mkDetector 5.0 {
-            command = textOption "" "Shell command whose output is exposed as $custom and $custom_<key>.";
-          };
-        };
-
-        bindings = {
-          bank1 = mkBank;
-          bank2 = mkBank;
-          bank3 = mkBank;
-          bank4 = mkBank;
-          bank1Color = mkColorName "functions";
-          bank1CustomColor = mkCustomColor;
-          bank2Color = mkColorName "keywords";
-          bank2CustomColor = mkCustomColor;
-          bank3Color = mkColorName "strings";
-          bank3CustomColor = mkCustomColor;
-          bank4Color = mkColorName "support";
-          bank4CustomColor = mkCustomColor;
-        };
-      };
-
-      imports = [ self.modules.nixos.logitech-g13-backend ];
-
-      config = {
-        # @option widget = "switch"; label = "Logitech G13"; group = "Logitech G13"; groupOrder = 10; order = 10; description = "Enable the G13 driver, LCD display and bind banks.";
-        ojuny.patch.logitech-g13.enable = false;
-
-        # @option widget = "switch"; label = "LCD display"; group = "Display"; groupOrder = 20; order = 10; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Turn the G13 LCD status display on or off. The driver and bind banks stay active.";
-        ojuny.patch.logitech-g13.display.enable = false;
-
-        # @option widget = "spin"; label = "Refresh interval"; group = "Display"; groupOrder = 20; order = 20; min = 100; step = 100; unit = "ms"; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "How often the LCD redraws. The default 500 ms is twice per second.";
-        ojuny.patch.logitech-g13.display.refreshMs = 500;
-
-        # @option widget = "table-list"; label = "LCD lines"; group = "Display"; groupOrder = 20; order = 30; columns = [ "line" ]; columnTypes = [ "dropdown" ]; choices = [ "Off" "CPU - Default" "CPU - Compact" "CPU - Detailed" "RAM - Default" "RAM - Compact" "RAM - Detailed" "Disk - Default" "Disk - Compact" "Disk - Detailed" "GPU - Default" "GPU - Compact" "GPU - Detailed" "Media - Default" "Media - Compact" "Media - Detailed" "Network - Default" "Network - Compact" "Network - Detailed" "Battery - Default" "Battery - Compact" "Battery - Detailed" "Audio - Default" "Audio - Compact" "Audio - Detailed" "Workspace - Default" "Workspace - Compact" "Workspace - Detailed" "Keymode - Default" "Keymode - Compact" "Keymode - Detailed" "Layout - Default" "Layout - Compact" "Layout - Detailed" "Clock - Default" "Clock - Compact" "Clock - Detailed" "Date - Default" "Date - Compact" "Date - Detailed" "Uptime - Default" "Uptime - Compact" "Uptime - Detailed" "Weather - Default" "Weather - Compact" "Weather - Detailed" "Custom - Default" "Custom - Compact" "Custom - Detailed" ]; firstValueEditable = true; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Add, remove, and order the LCD lines. The row order is the display order.";
-        ojuny.patch.logitech-g13.display.lines = [
-          { line = "CPU - Default"; }
-          { line = "RAM - Default"; }
-          { line = "Disk - Default"; }
-          { line = "GPU - Default"; }
-          { line = "Media - Default"; }
-        ];
-
-        # @option widget = "submodule"; label = "CPU detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "CPU clock, usage, temperature and time.";
-        ojuny.patch.logitech-g13.detectors.cpu = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "RAM detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 20; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Used, cached and free memory.";
-        ojuny.patch.logitech-g13.detectors.ram = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Disk detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 30; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Disk usage and read/write rates.";
-        ojuny.patch.logitech-g13.detectors.disk = { refresh = 2.0; timeout = 2; mount = "/"; };
-
-        # @option widget = "submodule"; label = "GPU detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 40; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "GPU usage, clock, VRAM and temperature. auto prefers a working nvidia-smi, then AMD, then Intel.";
-        ojuny.patch.logitech-g13.detectors.gpu = { refresh = 1.0; timeout = 2; vendor = "auto"; };
-
-        # @option widget = "submodule"; label = "Network detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 50; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Interface state, address, signal and traffic rates.";
-        ojuny.patch.logitech-g13.detectors.network = { refresh = 1.0; timeout = 2; interface = "auto"; };
-
-        # @option widget = "submodule"; label = "Battery detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 60; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Battery percentage, state and remaining time.";
-        ojuny.patch.logitech-g13.detectors.battery = { refresh = 30.0; timeout = 2; device = "auto"; };
-
-        # @option widget = "submodule"; label = "Audio detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 70; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Output and input volume and mute state.";
-        ojuny.patch.logitech-g13.detectors.audio = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Media detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 80; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Player status, title, artist, album and timing. The title scrolls.";
-        ojuny.patch.logitech-g13.detectors.media = { refresh = 0.35; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Workspace detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 90; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Active Mango workspace and its layout.";
-        ojuny.patch.logitech-g13.detectors.workspace = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Keymode detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 100; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current Mango keymode.";
-        ojuny.patch.logitech-g13.detectors.keymode = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Keyboard layout detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 110; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current XKB keyboard layout.";
-        ojuny.patch.logitech-g13.detectors.layout = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Clock detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 120; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current local time.";
-        ojuny.patch.logitech-g13.detectors.clock = { refresh = 1.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Date detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 130; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current local date.";
-        ojuny.patch.logitech-g13.detectors.date = { refresh = 60.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Uptime detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 140; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "System uptime.";
-        ojuny.patch.logitech-g13.detectors.uptime = { refresh = 60.0; timeout = 2; };
-
-        # @option widget = "submodule"; label = "Weather detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 150; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Weather from wttr.in.";
-        ojuny.patch.logitech-g13.detectors.weather = { refresh = 900.0; timeout = 2; location = ""; };
-
-        # @option widget = "submodule"; label = "Custom detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 160; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Run a shell command and expose its output.";
-        ojuny.patch.logitech-g13.detectors.custom = { refresh = 5.0; timeout = 2; command = ""; };
-
-        # @option widget = "keybinds"; label = "Bank 1: Main"; group = "Banks"; groupOrder = 40; order = 10; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Rows are in physical order: G1 to G7, G8 to G14, G15 to G19, G20 to G22, thumb, then stick. No tag or main-keyboard duplicate rows.";
-        ojuny.patch.logitech-g13.bindings.bank1 = [
-          { key = "g1"; label = "Minimize to scratchpad"; subcat = "G1"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "A" ]; dispatcher = "minimized"; args = ""; description = "Send the focused window to the scratchpad"; group = "Scratchpad"; repeats = 0; }
-          { key = "g2"; label = "Toggle scratchpad"; subcat = "G2"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "B" ]; dispatcher = "toggle_scratchpad"; args = ""; description = "Show or hide the scratchpad"; group = "Scratchpad"; repeats = 0; }
-          { key = "g3"; label = "Restore minimized"; subcat = "G3"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "C" ]; dispatcher = "restore_minimized"; args = ""; description = "Restore the minimized window to the current workspace"; group = "Scratchpad"; repeats = 0; }
-          { key = "g4"; label = "Toggle floating"; subcat = "G4"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "D" ]; dispatcher = "togglefloating"; args = ""; description = "Toggle the focused window floating state"; group = "Windows"; repeats = 0; }
-          { key = "g5"; label = "Toggle fake fullscreen"; subcat = "G5"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "E" ]; dispatcher = "togglefakefullscreen"; args = ""; description = "Toggle fake fullscreen without covering the bar"; group = "Windows"; repeats = 0; }
-          { key = "g6"; label = "Toggle global or sticky"; subcat = "G6"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "F" ]; dispatcher = "toggleglobal"; args = ""; description = "Show the focused window on every workspace"; group = "Windows"; repeats = 0; }
-          { key = "g7"; label = "Toggle overlay"; subcat = "G7"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "G" ]; dispatcher = "toggleoverlay"; args = ""; description = "Toggle overlay state for the focused window"; group = "Windows"; repeats = 0; }
-          { key = "g8"; label = "Layout: monocle"; subcat = "G8"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "H" ]; dispatcher = "setlayout"; args = "monocle"; description = "Switch the current workspace to monocle"; group = "Layout"; repeats = 0; }
-          { key = "g9"; label = "Layout: dwindle"; subcat = "G9"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "I" ]; dispatcher = "setlayout"; args = "dwindle"; description = "Switch the current workspace to dwindle"; group = "Layout"; repeats = 0; }
-          { key = "g10"; label = "Layout: scroller"; subcat = "G10"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "J" ]; dispatcher = "setlayout"; args = "scroller"; description = "Switch the current workspace to scroller"; group = "Layout"; repeats = 0; }
-          { key = "g11"; label = "Layout: tile"; subcat = "G11"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "K" ]; dispatcher = "setlayout"; args = "tile"; description = "Switch the current workspace to tile"; group = "Layout"; repeats = 0; }
-          { key = "g12"; label = "Night mode"; subcat = "G12"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "L" ]; dispatcher = "spawn"; args = "dms ipc call night toggle"; description = "Toggle the DMS night mode"; group = "DMS"; repeats = 0; }
-          { key = "g13"; label = "Stay awake"; subcat = "G13"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "M" ]; dispatcher = "spawn"; args = "dms ipc call inhibit toggle"; description = "Toggle the DMS idle inhibitor"; group = "DMS"; repeats = 0; }
-          { key = "g14"; label = "Do not disturb"; subcat = "G14"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "N" ]; dispatcher = "spawn"; args = "dms ipc call notifications toggleDoNotDisturb"; description = "Toggle DMS do not disturb"; group = "DMS"; repeats = 0; }
-          { key = "g15"; label = "Lock screen"; subcat = "G15"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "O" ]; dispatcher = "spawn"; args = "dms ipc call lock lock"; description = "Lock the session"; group = "DMS"; repeats = 0; }
-          { key = "g16"; label = "Power menu"; subcat = "G16"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "P" ]; dispatcher = "spawn"; args = "dms ipc call powermenu toggle"; description = "Open the DMS power menu"; group = "DMS"; repeats = 0; }
-          { key = "g17"; label = "Control center"; subcat = "G17"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "Q" ]; dispatcher = "spawn"; args = "dms ipc call control-center toggle"; description = "Toggle the DMS control center"; group = "DMS"; repeats = 0; }
-          { key = "g18"; label = "Notification center"; subcat = "G18"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "R" ]; dispatcher = "spawn"; args = "dms ipc call notifications toggle"; description = "Toggle the DMS notification center"; group = "DMS"; repeats = 0; }
-          { key = "g19"; label = "Task manager"; subcat = "G19"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "S" ]; dispatcher = "spawn"; args = "dms ipc call processlist toggle"; description = "Toggle the DMS task manager"; group = "DMS"; repeats = 0; }
-          { key = "g20"; label = "Movement mode"; subcat = "G20"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "T" ]; dispatcher = "setkeymode"; args = "movement"; description = "Enter movement mode; press again to return"; group = "Modes"; repeats = 0; }
-          { key = "g21"; label = "Groups mode"; subcat = "G21"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "U" ]; dispatcher = "setkeymode"; args = "groups"; description = "Enter groups mode; press again to return"; group = "Modes"; repeats = 0; }
-          { key = "g22"; label = "Resize mode"; subcat = "G22"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "V" ]; dispatcher = "setkeymode"; args = "resize"; description = "Enter resize mode; press again to return"; group = "Modes"; repeats = 0; }
-          { key = "thumb-left"; label = "Previous stack window"; subcat = "Thumb Left"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "W" ]; dispatcher = "focusstack"; args = "prev"; description = "Previous stack window in default mode; previous exchange or group member in movement and groups"; group = "Navigation"; repeats = 0; }
-          { key = "thumb-down"; label = "Next stack window"; subcat = "Thumb Down"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "X" ]; dispatcher = "focusstack"; args = "next"; description = "Next stack window in default mode; next exchange or group member in movement and groups"; group = "Navigation"; repeats = 0; }
-          { key = "undef1"; label = "G13 keybinds"; subcat = "Misc"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "Y" ]; dispatcher = "spawn"; args = "dms ipc call keybinds open g13"; description = "Open the Logitech G13 keybinds menu"; group = "DMS"; repeats = 0; }
-          { key = "stick-left"; label = "Stick left"; subcat = "Stick Left"; modifier = [ ]; keys = [ "F13" ]; dispatcher = "focusdir"; args = "left"; description = "Focus, exchange, group join, or resize left by mode"; group = "Navigation"; repeats = 0; }
-          { key = "stick-right"; label = "Stick right"; subcat = "Stick Right"; modifier = [ ]; keys = [ "F14" ]; dispatcher = "focusdir"; args = "right"; description = "Focus, exchange, group join, or resize right by mode"; group = "Navigation"; repeats = 0; }
-          { key = "stick-up"; label = "Stick up"; subcat = "Stick Up"; modifier = [ ]; keys = [ "F15" ]; dispatcher = "focusdir"; args = "up"; description = "Focus, exchange, group join, or resize up by mode"; group = "Navigation"; repeats = 0; }
-          { key = "stick-down"; label = "Stick down"; subcat = "Stick Down"; modifier = [ ]; keys = [ "F16" ]; dispatcher = "focusdir"; args = "down"; description = "Focus, exchange, group join, or resize down by mode"; group = "Navigation"; repeats = 0; }
-        ];
-
-        # @option widget = "keybinds"; label = "Bank 2"; group = "Banks"; advanced = true; groupOrder = 40; order = 20; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Empty by default. Add the rows you want for the second hardware bank.";
-        ojuny.patch.logitech-g13.bindings.bank2 = [ ];
-
-        # @option widget = "keybinds"; label = "Bank 3"; group = "Banks"; advanced = true; groupOrder = 40; order = 30; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Empty by default. Add the rows you want for the third hardware bank.";
-        ojuny.patch.logitech-g13.bindings.bank3 = [ ];
-
-        # @option widget = "keybinds"; label = "Bank 4"; group = "Banks"; advanced = true; groupOrder = 40; order = 40; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Empty by default. Add the rows you want for the fourth hardware bank.";
-        ojuny.patch.logitech-g13.bindings.bank4 = [ ];
-
-        # @option widget = "dropdown"; label = "Bank 1 color"; group = "Bank colors"; groupOrder = 50; order = 10; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 1. Choose a Stylix name or custom.";
-        ojuny.patch.logitech-g13.bindings.bank1Color = "functions";
-
-        # @option widget = "color"; label = "Bank 1 custom color"; group = "Bank colors"; groupOrder = 50; order = 11; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank1Color"; visibleWhen.equals = "custom"; description = "Custom bank 1 backlight color.";
-        ojuny.patch.logitech-g13.bindings.bank1CustomColor = "#89b4fa";
-
-        # @option widget = "dropdown"; label = "Bank 2 color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 2. Choose a Stylix name or custom.";
-        ojuny.patch.logitech-g13.bindings.bank2Color = "keywords";
-
-        # @option widget = "color"; label = "Bank 2 custom color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 21; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank2Color"; visibleWhen.equals = "custom"; description = "Custom bank 2 backlight color.";
-        ojuny.patch.logitech-g13.bindings.bank2CustomColor = "#cba6f7";
-
-        # @option widget = "dropdown"; label = "Bank 3 color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 30; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 3. Choose a Stylix name or custom.";
-        ojuny.patch.logitech-g13.bindings.bank3Color = "strings";
-
-        # @option widget = "color"; label = "Bank 3 custom color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 31; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank3Color"; visibleWhen.equals = "custom"; description = "Custom bank 3 backlight color.";
-        ojuny.patch.logitech-g13.bindings.bank3CustomColor = "#a6e3a1";
-
-        # @option widget = "dropdown"; label = "Bank 4 color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 4. Choose a Stylix name or custom.";
-        ojuny.patch.logitech-g13.bindings.bank4Color = "support";
-
-        # @option widget = "color"; label = "Bank 4 custom color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 41; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank4Color"; visibleWhen.equals = "custom"; description = "Custom bank 4 backlight color.";
-        ojuny.patch.logitech-g13.bindings.bank4CustomColor = "#89dceb";
-
-        home-manager.sharedModules = lib.mkIf active [
-          self.modules.homeManager.logitech-g13-backend
-        ];
-      };
-    };
-
-  flake.modules.nixos.logitech-g13-backend =
-    { config, lib, pkgs, ... }:
-    let
-      cfg = config.ojuny.patch.logitech-g13;
-      active = cfg.enable && (config.ojuny.patches or true);
-      stylixAvailable = config ? lib.stylix.colors;
 
       g13Cli = pkgs.writeShellScriptBin "g13-cli" ''
         PIPE="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/g13-lcd"
@@ -1925,9 +1713,221 @@ in
       };
     in
     {
-      config = lib.mkMerge [
-        (lib.mkIf active {
-          assertions = [
+      options = {
+        ojuny.patch.logitech-g13 = {
+          display = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Enable the LCD render loop and detector services.";
+            };
+            refreshMs = lib.mkOption {
+              type = lib.types.int;
+              default = 500;
+              description = "LCD render interval in milliseconds.";
+            };
+            lines = lib.mkOption {
+              type = lib.types.listOf (
+                lib.types.submodule {
+                  options = {
+                    line = lib.mkOption {
+                      type = lib.types.str;
+                      default = "Off";
+                      description = "LCD line content.";
+                    };
+                  };
+                }
+              );
+              default = [
+                { line = "CPU - Default"; }
+                { line = "RAM - Default"; }
+                { line = "Disk - Default"; }
+                { line = "GPU - Default"; }
+                { line = "Media - Default"; }
+              ];
+              description = "LCD lines in order.";
+            };
+          };
+
+          detectors = {
+            cpu = mkDetector 1.0 { };
+            ram = mkDetector 1.0 { };
+            disk = mkDetector 2.0 {
+              mount = textOption "/" "Mount point used for disk usage and read/write rates.";
+            };
+            gpu = mkDetector 1.0 {
+              vendor = enumOption [ "auto" "nvidia" "amd" "intel" ] "auto" "GPU vendor. auto prefers a working nvidia-smi, then AMD, then Intel. Choose a vendor when detection picks the wrong GPU.";
+            };
+            network = mkDetector 1.0 {
+              interface = textOption "auto" "Network interface. auto uses the default route interface.";
+            };
+            battery = mkDetector 30.0 {
+              device = textOption "auto" "UPower battery device. auto uses the first battery.";
+            };
+            audio = mkDetector 1.0 { };
+            media = mkDetector 0.35 { };
+            workspace = mkDetector 1.0 { };
+            keymode = mkDetector 1.0 { };
+            layout = mkDetector 1.0 { };
+            clock = mkDetector 1.0 { };
+            date = mkDetector 60.0 { };
+            uptime = mkDetector 60.0 { };
+            weather = mkDetector 900.0 {
+              location = textOption "" "Location passed to wttr.in. Empty uses the request IP location.";
+            };
+            custom = mkDetector 5.0 {
+              command = textOption "" "Shell command whose output is exposed as $custom and $custom_<key>.";
+            };
+          };
+
+          bindings = {
+            bank1 = mkBank;
+            bank2 = mkBank;
+            bank3 = mkBank;
+            bank4 = mkBank;
+            bank1Color = mkColorName "functions";
+            bank1CustomColor = mkCustomColor;
+            bank2Color = mkColorName "keywords";
+            bank2CustomColor = mkCustomColor;
+            bank3Color = mkColorName "strings";
+            bank3CustomColor = mkCustomColor;
+            bank4Color = mkColorName "support";
+            bank4CustomColor = mkCustomColor;
+          };
+        };
+      };
+
+      config = {
+        # @option widget = "switch"; label = "LCD display"; group = "Display"; groupOrder = 20; order = 10; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Turn the G13 LCD status display on or off. The driver and bind banks stay active.";
+        ojuny.patch.logitech-g13.display.enable = false;
+
+        # @option widget = "spin"; label = "Refresh interval"; group = "Display"; groupOrder = 20; order = 20; min = 100; step = 100; unit = "ms"; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "How often the LCD redraws. The default 500 ms is twice per second.";
+        ojuny.patch.logitech-g13.display.refreshMs = 500;
+
+        # @option widget = "table-list"; label = "LCD lines"; group = "Display"; groupOrder = 20; order = 30; columns = [ "line" ]; columnTypes = [ "dropdown" ]; choices = [ "Off" "CPU - Default" "CPU - Compact" "CPU - Detailed" "RAM - Default" "RAM - Compact" "RAM - Detailed" "Disk - Default" "Disk - Compact" "Disk - Detailed" "GPU - Default" "GPU - Compact" "GPU - Detailed" "Media - Default" "Media - Compact" "Media - Detailed" "Network - Default" "Network - Compact" "Network - Detailed" "Battery - Default" "Battery - Compact" "Battery - Detailed" "Audio - Default" "Audio - Compact" "Audio - Detailed" "Workspace - Default" "Workspace - Compact" "Workspace - Detailed" "Keymode - Default" "Keymode - Compact" "Keymode - Detailed" "Layout - Default" "Layout - Compact" "Layout - Detailed" "Clock - Default" "Clock - Compact" "Clock - Detailed" "Date - Default" "Date - Compact" "Date - Detailed" "Uptime - Default" "Uptime - Compact" "Uptime - Detailed" "Weather - Default" "Weather - Compact" "Weather - Detailed" "Custom - Default" "Custom - Compact" "Custom - Detailed" ]; firstValueEditable = true; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Add, remove, and order the LCD lines. The row order is the display order.";
+        ojuny.patch.logitech-g13.display.lines = [
+          { line = "CPU - Default"; }
+          { line = "RAM - Default"; }
+          { line = "Disk - Default"; }
+          { line = "GPU - Default"; }
+          { line = "Media - Default"; }
+        ];
+
+        # @option widget = "submodule"; label = "CPU detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "CPU clock, usage, temperature and time.";
+        ojuny.patch.logitech-g13.detectors.cpu = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "RAM detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 20; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Used, cached and free memory.";
+        ojuny.patch.logitech-g13.detectors.ram = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Disk detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 30; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Disk usage and read/write rates.";
+        ojuny.patch.logitech-g13.detectors.disk = { refresh = 2.0; timeout = 2; mount = "/"; };
+
+        # @option widget = "submodule"; label = "GPU detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 40; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "GPU usage, clock, VRAM and temperature. auto prefers a working nvidia-smi, then AMD, then Intel.";
+        ojuny.patch.logitech-g13.detectors.gpu = { refresh = 1.0; timeout = 2; vendor = "auto"; };
+
+        # @option widget = "submodule"; label = "Network detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 50; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Interface state, address, signal and traffic rates.";
+        ojuny.patch.logitech-g13.detectors.network = { refresh = 1.0; timeout = 2; interface = "auto"; };
+
+        # @option widget = "submodule"; label = "Battery detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 60; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Battery percentage, state and remaining time.";
+        ojuny.patch.logitech-g13.detectors.battery = { refresh = 30.0; timeout = 2; device = "auto"; };
+
+        # @option widget = "submodule"; label = "Audio detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 70; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Output and input volume and mute state.";
+        ojuny.patch.logitech-g13.detectors.audio = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Media detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 80; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Player status, title, artist, album and timing. The title scrolls.";
+        ojuny.patch.logitech-g13.detectors.media = { refresh = 0.35; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Workspace detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 90; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Active Mango workspace and its layout.";
+        ojuny.patch.logitech-g13.detectors.workspace = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Keymode detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 100; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current Mango keymode.";
+        ojuny.patch.logitech-g13.detectors.keymode = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Keyboard layout detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 110; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current XKB keyboard layout.";
+        ojuny.patch.logitech-g13.detectors.layout = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Clock detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 120; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current local time.";
+        ojuny.patch.logitech-g13.detectors.clock = { refresh = 1.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Date detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 130; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Current local date.";
+        ojuny.patch.logitech-g13.detectors.date = { refresh = 60.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Uptime detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 140; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "System uptime.";
+        ojuny.patch.logitech-g13.detectors.uptime = { refresh = 60.0; timeout = 2; };
+
+        # @option widget = "submodule"; label = "Weather detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 150; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Weather from wttr.in.";
+        ojuny.patch.logitech-g13.detectors.weather = { refresh = 900.0; timeout = 2; location = ""; };
+
+        # @option widget = "submodule"; label = "Custom detector"; group = "Detectors"; advanced = true; groupOrder = 30; order = 160; visibleWhen.path = "ojuny.patch.logitech-g13.display.enable"; visibleWhen.equals = true; description = "Run a shell command and expose its output.";
+        ojuny.patch.logitech-g13.detectors.custom = { refresh = 5.0; timeout = 2; command = ""; };
+
+        # @option widget = "keybinds"; label = "Bank 1: Main"; group = "Banks"; groupOrder = 40; order = 10; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Rows are in physical order: G1 to G7, G8 to G14, G15 to G19, G20 to G22, thumb, then stick. No tag or main-keyboard duplicate rows.";
+        ojuny.patch.logitech-g13.bindings.bank1 = [
+          { key = "g1"; label = "Minimize to scratchpad"; subcat = "G1"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "A" ]; dispatcher = "minimized"; args = ""; description = "Send the focused window to the scratchpad"; group = "Scratchpad"; repeats = 0; }
+          { key = "g2"; label = "Toggle scratchpad"; subcat = "G2"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "B" ]; dispatcher = "toggle_scratchpad"; args = ""; description = "Show or hide the scratchpad"; group = "Scratchpad"; repeats = 0; }
+          { key = "g3"; label = "Restore minimized"; subcat = "G3"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "C" ]; dispatcher = "restore_minimized"; args = ""; description = "Restore the minimized window to the current workspace"; group = "Scratchpad"; repeats = 0; }
+          { key = "g4"; label = "Toggle floating"; subcat = "G4"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "D" ]; dispatcher = "togglefloating"; args = ""; description = "Toggle the focused window floating state"; group = "Windows"; repeats = 0; }
+          { key = "g5"; label = "Toggle fake fullscreen"; subcat = "G5"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "E" ]; dispatcher = "togglefakefullscreen"; args = ""; description = "Toggle fake fullscreen without covering the bar"; group = "Windows"; repeats = 0; }
+          { key = "g6"; label = "Toggle global or sticky"; subcat = "G6"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "F" ]; dispatcher = "toggleglobal"; args = ""; description = "Show the focused window on every workspace"; group = "Windows"; repeats = 0; }
+          { key = "g7"; label = "Toggle overlay"; subcat = "G7"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "G" ]; dispatcher = "toggleoverlay"; args = ""; description = "Toggle overlay state for the focused window"; group = "Windows"; repeats = 0; }
+          { key = "g8"; label = "Layout: monocle"; subcat = "G8"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "H" ]; dispatcher = "setlayout"; args = "monocle"; description = "Switch the current workspace to monocle"; group = "Layout"; repeats = 0; }
+          { key = "g9"; label = "Layout: dwindle"; subcat = "G9"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "I" ]; dispatcher = "setlayout"; args = "dwindle"; description = "Switch the current workspace to dwindle"; group = "Layout"; repeats = 0; }
+          { key = "g10"; label = "Layout: scroller"; subcat = "G10"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "J" ]; dispatcher = "setlayout"; args = "scroller"; description = "Switch the current workspace to scroller"; group = "Layout"; repeats = 0; }
+          { key = "g11"; label = "Layout: tile"; subcat = "G11"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "K" ]; dispatcher = "setlayout"; args = "tile"; description = "Switch the current workspace to tile"; group = "Layout"; repeats = 0; }
+          { key = "g12"; label = "Night mode"; subcat = "G12"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "L" ]; dispatcher = "spawn"; args = "dms ipc call night toggle"; description = "Toggle the DMS night mode"; group = "DMS"; repeats = 0; }
+          { key = "g13"; label = "Stay awake"; subcat = "G13"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "M" ]; dispatcher = "spawn"; args = "dms ipc call inhibit toggle"; description = "Toggle the DMS idle inhibitor"; group = "DMS"; repeats = 0; }
+          { key = "g14"; label = "Do not disturb"; subcat = "G14"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "N" ]; dispatcher = "spawn"; args = "dms ipc call notifications toggleDoNotDisturb"; description = "Toggle DMS do not disturb"; group = "DMS"; repeats = 0; }
+          { key = "g15"; label = "Lock screen"; subcat = "G15"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "O" ]; dispatcher = "spawn"; args = "dms ipc call lock lock"; description = "Lock the session"; group = "DMS"; repeats = 0; }
+          { key = "g16"; label = "Power menu"; subcat = "G16"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "P" ]; dispatcher = "spawn"; args = "dms ipc call powermenu toggle"; description = "Open the DMS power menu"; group = "DMS"; repeats = 0; }
+          { key = "g17"; label = "Control center"; subcat = "G17"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "Q" ]; dispatcher = "spawn"; args = "dms ipc call control-center toggle"; description = "Toggle the DMS control center"; group = "DMS"; repeats = 0; }
+          { key = "g18"; label = "Notification center"; subcat = "G18"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "R" ]; dispatcher = "spawn"; args = "dms ipc call notifications toggle"; description = "Toggle the DMS notification center"; group = "DMS"; repeats = 0; }
+          { key = "g19"; label = "Task manager"; subcat = "G19"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "S" ]; dispatcher = "spawn"; args = "dms ipc call processlist toggle"; description = "Toggle the DMS task manager"; group = "DMS"; repeats = 0; }
+          { key = "g20"; label = "Movement mode"; subcat = "G20"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "T" ]; dispatcher = "setkeymode"; args = "movement"; description = "Enter movement mode; press again to return"; group = "Modes"; repeats = 0; }
+          { key = "g21"; label = "Groups mode"; subcat = "G21"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "U" ]; dispatcher = "setkeymode"; args = "groups"; description = "Enter groups mode; press again to return"; group = "Modes"; repeats = 0; }
+          { key = "g22"; label = "Resize mode"; subcat = "G22"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "V" ]; dispatcher = "setkeymode"; args = "resize"; description = "Enter resize mode; press again to return"; group = "Modes"; repeats = 0; }
+          { key = "thumb-left"; label = "Previous stack window"; subcat = "Thumb Left"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "W" ]; dispatcher = "focusstack"; args = "prev"; description = "Previous stack window in default mode; previous exchange or group member in movement and groups"; group = "Navigation"; repeats = 0; }
+          { key = "thumb-down"; label = "Next stack window"; subcat = "Thumb Down"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "X" ]; dispatcher = "focusstack"; args = "next"; description = "Next stack window in default mode; next exchange or group member in movement and groups"; group = "Navigation"; repeats = 0; }
+          { key = "undef1"; label = "G13 keybinds"; subcat = "Misc"; modifier = [ "SUPER" "ALT" "CTRL" ]; keys = [ "Y" ]; dispatcher = "spawn"; args = "dms ipc call keybinds open g13"; description = "Open the Logitech G13 keybinds menu"; group = "DMS"; repeats = 0; }
+          { key = "stick-left"; label = "Stick left"; subcat = "Stick Left"; modifier = [ ]; keys = [ "F13" ]; dispatcher = "focusdir"; args = "left"; description = "Focus, exchange, group join, or resize left by mode"; group = "Navigation"; repeats = 0; }
+          { key = "stick-right"; label = "Stick right"; subcat = "Stick Right"; modifier = [ ]; keys = [ "F14" ]; dispatcher = "focusdir"; args = "right"; description = "Focus, exchange, group join, or resize right by mode"; group = "Navigation"; repeats = 0; }
+          { key = "stick-up"; label = "Stick up"; subcat = "Stick Up"; modifier = [ ]; keys = [ "F15" ]; dispatcher = "focusdir"; args = "up"; description = "Focus, exchange, group join, or resize up by mode"; group = "Navigation"; repeats = 0; }
+          { key = "stick-down"; label = "Stick down"; subcat = "Stick Down"; modifier = [ ]; keys = [ "F16" ]; dispatcher = "focusdir"; args = "down"; description = "Focus, exchange, group join, or resize down by mode"; group = "Navigation"; repeats = 0; }
+        ];
+
+        # @option widget = "keybinds"; label = "Bank 2"; group = "Banks"; advanced = true; groupOrder = 40; order = 20; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Empty by default. Add the rows you want for the second hardware bank.";
+        ojuny.patch.logitech-g13.bindings.bank2 = [ ];
+
+        # @option widget = "keybinds"; label = "Bank 3"; group = "Banks"; advanced = true; groupOrder = 40; order = 30; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Empty by default. Add the rows you want for the third hardware bank.";
+        ojuny.patch.logitech-g13.bindings.bank3 = [ ];
+
+        # @option widget = "keybinds"; label = "Bank 4"; group = "Banks"; advanced = true; groupOrder = 40; order = 40; bindFields = [ "key" "label" "subcat" "modifier" "keys" "dispatcher" "args" "description" "group" "repeats" ]; bindFieldTypes = [ "str" "str" "str" "list" "list" "str" "str" "str" "str" "int" ]; bindPreview = [ "subcat" ]; bindSort = [ ]; bindKeyField = "label"; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "Empty by default. Add the rows you want for the fourth hardware bank.";
+        ojuny.patch.logitech-g13.bindings.bank4 = [ ];
+
+        # @option widget = "dropdown"; label = "Bank 1 color"; group = "Bank colors"; groupOrder = 50; order = 10; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 1. Choose a Stylix name or custom.";
+        ojuny.patch.logitech-g13.bindings.bank1Color = "functions";
+
+        # @option widget = "color"; label = "Bank 1 custom color"; group = "Bank colors"; groupOrder = 50; order = 11; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank1Color"; visibleWhen.equals = "custom"; description = "Custom bank 1 backlight color.";
+        ojuny.patch.logitech-g13.bindings.bank1CustomColor = "#89b4fa";
+
+        # @option widget = "dropdown"; label = "Bank 2 color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 20; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 2. Choose a Stylix name or custom.";
+        ojuny.patch.logitech-g13.bindings.bank2Color = "keywords";
+
+        # @option widget = "color"; label = "Bank 2 custom color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 21; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank2Color"; visibleWhen.equals = "custom"; description = "Custom bank 2 backlight color.";
+        ojuny.patch.logitech-g13.bindings.bank2CustomColor = "#cba6f7";
+
+        # @option widget = "dropdown"; label = "Bank 3 color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 30; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 3. Choose a Stylix name or custom.";
+        ojuny.patch.logitech-g13.bindings.bank3Color = "strings";
+
+        # @option widget = "color"; label = "Bank 3 custom color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 31; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank3Color"; visibleWhen.equals = "custom"; description = "Custom bank 3 backlight color.";
+        ojuny.patch.logitech-g13.bindings.bank3CustomColor = "#a6e3a1";
+
+        # @option widget = "dropdown"; label = "Bank 4 color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 40; choices = [ "defaultBackground" "lighterBackground" "selectionBackground" "comments" "darkForeground" "defaultForeground" "lightForeground" "lightBackground" "variables" "integers" "classes" "strings" "support" "functions" "keywords" "deprecated" "custom" ]; visibleWhen.path = "ojuny.patch.logitech-g13.enable"; visibleWhen.equals = true; description = "LCD backlight color for bank 4. Choose a Stylix name or custom.";
+        ojuny.patch.logitech-g13.bindings.bank4Color = "support";
+
+        # @option widget = "color"; label = "Bank 4 custom color"; group = "Bank colors"; advanced = true; groupOrder = 50; order = 41; visibleWhen.path = "ojuny.patch.logitech-g13.bindings.bank4Color"; visibleWhen.equals = "custom"; description = "Custom bank 4 backlight color.";
+        ojuny.patch.logitech-g13.bindings.bank4CustomColor = "#89dceb";
+
+        assertions = lib.mkIf active [
             {
               assertion = stylixAvailable;
               message = "patch-logitech-g13: Stylix is required for the derived bank colors.";
@@ -1956,14 +1956,14 @@ in
             }
           ];
 
-          hardware.uinput.enable = true;
-          services.udev.packages = [ driver ];
-          services.udev.extraRules = ''
+          hardware.uinput.enable = lib.mkIf active true;
+          services.udev.packages = lib.mkIf active [ driver ];
+          services.udev.extraRules = lib.mkIf active ''
             KERNEL=="event*", ATTRS{name}=="G13", TAG+="uaccess"
             KERNEL=="event*", ATTRS{name}=="G13 Filtered", TAG+="uaccess"
           '';
-          services.upower.enable = lib.mkDefault true;
-          environment.systemPackages = [
+          services.upower.enable = lib.mkIf active (lib.mkDefault true);
+          environment.systemPackages = lib.mkIf active [
             driver
             g13Cli
             g13Int
@@ -1972,9 +1972,9 @@ in
             g13Filter
             ojunyG13
           ];
-          environment.sessionVariables.OJUNY_G13_CONFIG = configFile;
+          environment.sessionVariables.OJUNY_G13_CONFIG = lib.mkIf active configFile;
 
-          systemd.user.services =
+          systemd.user.services = lib.mkIf active (
             {
               g13 = {
                 description = "Logitech G13 driver";
@@ -2020,12 +2020,13 @@ in
                   lib.nameValuePair "ojuny-g13-detector@${source}" (detectorService source)
                 ) detectorSources
               )
-            );
-        })
-        (lib.mkIf (active && config ? desktop.ojuny.mango.source) {
+            )
+          );
+      } // lib.recursiveUpdate
+        (lib.optionalAttrs (active && config ? desktop.ojuny.mango.source) {
           desktop.ojuny.mango.source = lib.mkAfter [ mangoBindsFile ];
         })
-        (lib.mkIf (active && config ? desktop.ojuny.dankMenu) {
+        (lib.optionalAttrs (active && config ? desktop.ojuny.dankMenu) {
           desktop.ojuny.dankMenu.extraEntries = {
             "trigger.ojuny-g13" = {
               icon = "input-gaming";
@@ -2041,8 +2042,7 @@ in
               action = "dms ipc call keybinds open g13";
             };
           };
-        })
-      ];
+        });
     };
 
   flake.modules.homeManager.logitech-g13-backend =
@@ -2444,6 +2444,8 @@ in
       };
     in
     {
+      options = { };
+
       config = lib.mkIf (active && stylixAvailable) {
         home.file = bindingFiles // macroFiles // {
           ".config/dms/cheatsheets/g13.json" = {

@@ -29,19 +29,19 @@
   flake.modules.nixos.patch-virtualization =
     { config, lib, ... }:
     {
-      options.ojuny.patch.virt.enable = lib.mkEnableOption "the virtualization patch";
-      options.ojuny.patch.virt.gdkBackend = lib.mkOption {
-        type = lib.types.str;
-        default = "x11";
-        description = "GTK backend used only for virt-manager. The rest of the session keeps its normal backend.";
+      options = {
+        ojuny.patch.virt.enable = lib.mkEnableOption "the virtualization patch";
       };
-      # @option widget = "switch"; label = "Virtualization patch"; group = "Patches"; description = "Enable the virtualization patch.";
-      config.ojuny.patch.virt.enable = false;
 
-      imports = [ self.modules.nixos.virt-backend ];
+      imports = [ self.modules.nixos.virtualization-backend ];
+
+      config = {
+        # @option widget = "switch"; label = "Virtualization patch"; group = "Patches"; description = "Enable the virtualization patch.";
+        ojuny.patch.virt.enable = false;
+      };
     };
 
-  flake.modules.nixos.virt-backend =
+  flake.modules.nixos.virtualization-backend =
     {
       config,
       lib,
@@ -52,6 +52,14 @@
       active = config.ojuny.patch.virt.enable && (config.ojuny.patches or true);
     in
     {
+      options = {
+        ojuny.patch.virt.gdkBackend = lib.mkOption {
+          type = lib.types.str;
+          default = "x11";
+          description = "GTK backend used only for virt-manager. The rest of the session keeps its normal backend.";
+        };
+      };
+
       config = lib.mkIf active {
 
         # @option widget = "switch"; label = "Libvirt daemon"; group = "Libvirt"; visibleWhen.path = "ojuny.patch.virt.enable"; visibleWhen.equals = true; description = "Manage virtual machines with libvirt. Polkit authorises the local session; the patch does not add users to the libvirtd group.";
@@ -71,7 +79,6 @@
           pkgs.virtiofsd
         ];
 
-        
 
         # @option widget = "switch"; label = "SPICE USB redirection"; group = "Libvirt"; visibleWhen.path = "virtualisation.libvirtd.enable"; visibleWhen.equals = true; description = "Redirect USB devices into SPICE guests from virt-manager.";
         virtualisation.spiceUSBRedirection.enable = false;

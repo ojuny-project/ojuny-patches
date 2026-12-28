@@ -13,14 +13,83 @@
   flake.modules.nixos.patch-home-snapshots =
     { config, lib, ... }:
     {
-      options.ojuny.patch.home-snapshots.enable = lib.mkEnableOption "scheduled home snapshots";
+      options = {
+        ojuny.patch.home-snapshots.enable = lib.mkEnableOption "scheduled home snapshots";
+      };
 
       imports = [ self.modules.nixos.home-snapshots-backend ];
 
       config = {
         # @option widget = "switch"; label = "Home snapshots"; group = "Home snapshots";
         ojuny.patch.home-snapshots.enable = false;
+      };
+    };
 
+  flake.modules.nixos.home-snapshots-backend =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      active = config.ojuny.patch.home-snapshots.enable && (config.ojuny.patches or true);
+      cfg = config.ojuny.patch.home-snapshots // {
+        enable = active;
+      };
+      excludes = map (pattern: "--exclude=${pattern}") cfg.exclude;
+      localRepository = lib.hasPrefix "/" cfg.repository;
+    in
+    {
+      options = {
+        ojuny.patch.home-snapshots = {
+          repository = lib.mkOption {
+            type = lib.types.str;
+            default = "/var/lib/ojuny/home-restic";
+            description = "Local repository path, or a restic URL such as rest:http://server:8000/ for an Ojuny Home Server.";
+          };
+          passwordFile = lib.mkOption {
+            type = lib.types.str;
+            default = "/var/lib/ojuny/home-restic-password";
+          };
+          paths = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ "/home" ];
+          };
+          exclude = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [
+              "**/.cache"
+              "**/.local/share/Trash"
+              "**/node_modules"
+              "**/.gradle"
+              "**/.npm"
+            ];
+          };
+          schedule = lib.mkOption {
+            type = lib.types.enum [
+              "hourly"
+              "daily"
+              "weekly"
+            ];
+            default = "daily";
+          };
+          keepDaily = lib.mkOption {
+            type = lib.types.int;
+            default = 7;
+          };
+          keepWeekly = lib.mkOption {
+            type = lib.types.int;
+            default = 4;
+          };
+          keepMonthly = lib.mkOption {
+            type = lib.types.int;
+            default = 6;
+          };
+        };
+      };
+
+      config = lib.mkIf cfg.enable {
         # @option widget = "text"; label = "Repository"; group = "Home snapshots";
         ojuny.patch.home-snapshots.repository = "/var/lib/ojuny/home-restic";
 
@@ -50,72 +119,7 @@
 
         # @option widget = "spin"; label = "Keep monthly"; group = "Home snapshots";
         ojuny.patch.home-snapshots.keepMonthly = 6;
-      };
-    };
 
-  flake.modules.nixos.home-snapshots-backend =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    let
-      active = config.ojuny.patch.home-snapshots.enable && (config.ojuny.patches or true);
-      cfg = config.ojuny.patch.home-snapshots // {
-        enable = active;
-      };
-      excludes = map (pattern: "--exclude=${pattern}") cfg.exclude;
-      localRepository = lib.hasPrefix "/" cfg.repository;
-    in
-    {
-      options.ojuny.patch.home-snapshots = {
-        repository = lib.mkOption {
-          type = lib.types.str;
-          default = "/var/lib/ojuny/home-restic";
-          description = "Local repository path, or a restic URL such as rest:http://server:8000/ for an Ojuny Home Server.";
-        };
-        passwordFile = lib.mkOption {
-          type = lib.types.str;
-          default = "/var/lib/ojuny/home-restic-password";
-        };
-        paths = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ "/home" ];
-        };
-        exclude = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [
-            "**/.cache"
-            "**/.local/share/Trash"
-            "**/node_modules"
-            "**/.gradle"
-            "**/.npm"
-          ];
-        };
-        schedule = lib.mkOption {
-          type = lib.types.enum [
-            "hourly"
-            "daily"
-            "weekly"
-          ];
-          default = "daily";
-        };
-        keepDaily = lib.mkOption {
-          type = lib.types.int;
-          default = 7;
-        };
-        keepWeekly = lib.mkOption {
-          type = lib.types.int;
-          default = 4;
-        };
-        keepMonthly = lib.mkOption {
-          type = lib.types.int;
-          default = 6;
-        };
-      };
-
-      config = lib.mkIf cfg.enable {
           assertions = [
             {
               assertion = cfg.repository != "";

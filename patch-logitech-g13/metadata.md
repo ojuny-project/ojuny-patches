@@ -1,5 +1,6 @@
 name: Logitech G13
 id: patch-logitech-g13
+tags: hardware, gaming, input
 description: Builds the Linux G13 driver with udev rules and uinput, runs user services for the device, stick debounce, LCD render loop, and sixteen detector sources; configures four bind banks, Stylix bank colors, and writes G13 bindings, macros, Mango binds, and a DMS cheatsheet.
 dependencies:
 version: 1

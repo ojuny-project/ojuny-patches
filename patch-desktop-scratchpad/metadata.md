@@ -1,6 +1,7 @@
 name: Desktop Scratchpad
 id: patch-desktop-scratchpad
-description: Installs Desktop Scratchpad from the desktop-scratchpad flake input and binds it as a Mango named scratchpad with configurable modifiers and keys defaulting to ALT+grave, remembering the window size and monitor-relative position across hide, summon and relaunch.
+tags: desktop, system
+description: Installs Desktop Scratchpad from the desktop-scratchpad flake input and binds it as a Mango named scratchpad with configurable modifiers and keys defaulting to ALT+grave, remembering the window size and monitor-bound position across hide and summon.
 dependencies:
 inputs: desktop-scratchpad
 version: 1
@@ -42,20 +43,17 @@ app as a named scratchpad so Mango keeps it floating and toggles visibility.
 
 ## Remembered size and position
 
-The bind launches `ojuny-desktop-scratchpad-toggle`. The script follows the quake
-scratchpad flow: it queries `mmsg` clients and monitors, saves the visible or
-hidden window size and offset from its monitor's top-left corner before toggling,
-calls `toggle_named_scratchpad`, waits for the focused client through
-`watch focusing-client`, and always restores the saved size with `resizewin` and the
-saved monitor-relative position with `movewin`. The geometry is stored under
-`$XDG_STATE_HOME/ojuny/desktop-scratchpad/size` (default
-`~/.local/state/ojuny/desktop-scratchpad/size`) as width, height, and
-monitor-relative x and y, so it survives app and session restarts. Restored
-positions are clamped to the target monitor when the saved offset would place
-the window outside it. Position restoration sends signed relative deltas to
-`movewin` so monitors positioned at negative layout coordinates are not parsed
-as relative decrements. An older two-field state file restores size only until a
-window geometry is captured from a running client or the next hide.
+The bind launches `ojuny-desktop-scratchpad-toggle`. When a visible client with
+the app id is open, the script saves its size and offset from its monitor's
+top-left corner to `$XDG_RUNTIME_DIR/ojuny-desktop-scratchpad-geometry`
+(falling back to `/tmp`) and hides it with `minimized`. When the client is
+closed, the script calls `toggle_named_scratchpad` and waits for the app id
+client through `watch focusing-client`. It then restores the saved size with
+`resizewin` and moves the window to the saved monitor-bound offset on the
+client's current monitor with `movewin`, clamping the position to the monitor
+bounds. `movewin` coordinates are sent unsigned so Mango treats them as
+absolute positions, and the offset travels with the scratchpad across monitors.
+The saved geometry uses four fields: relative x, relative y, width, and height.
 
 ## Removal
 

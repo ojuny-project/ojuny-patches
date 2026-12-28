@@ -19,25 +19,15 @@
       ...
     }:
     {
-      options.ojuny.patch.signal.enable = lib.mkEnableOption "the Signal Desktop patch";
+      options = {
+        ojuny.patch.signal.enable = lib.mkEnableOption "the Signal Desktop patch";
+      };
 
       imports = [ self.modules.nixos.signal-backend ];
 
       config = {
         # @option widget = "switch"; label = "Signal Desktop patch"; group = "Patches"; description = "Enable the Signal Desktop patch.";
         ojuny.patch.signal.enable = false;
-
-        # @option widget = "switch"; label = "Handle sgnl:// links"; group = "Signal"; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Set Signal as the default handler for sgnl:// and signalcaptcha:// links.";
-        ojuny.patch.signal.setDefaultUriHandler = true;
-
-        # @option widget = "switch"; label = "Add to launcher defaults"; group = "Signal"; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Expose Signal to desktop.ojuny.defaultApps.";
-        ojuny.patch.signal.addToDefaultApps = true;
-
-        # @option widget = "package"; label = "Signal package"; group = "Advanced"; hidden = true; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Override the Signal package, for example with a newer nixpkgs if the host package is expired.";
-        ojuny.patch.signal.package = pkgs.signal-desktop;
-
-        # @option widget = "list"; label = "Extra launch flags"; group = "Advanced"; hidden = true; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Extra arguments for signal-desktop, for example --ozone-platform=x11.";
-        ojuny.patch.signal.extraFlags = [ ];
       };
     };
 
@@ -75,39 +65,53 @@
           };
     in
     {
-      options.ojuny.patch.signal = {
-        setDefaultUriHandler = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Set the selected desktop file as the default handler for sgnl:// and signalcaptcha:// links.";
-        };
+      options = {
+        ojuny.patch.signal = {
+          setDefaultUriHandler = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Set the selected desktop file as the default handler for sgnl:// and signalcaptcha:// links.";
+          };
 
-        addToDefaultApps = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Add Signal to desktop.ojuny.defaultApps so launcher and default-app actions resolve it.";
-        };
+          addToDefaultApps = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Add Signal to desktop.ojuny.defaultApps so launcher and default-app actions resolve it.";
+          };
 
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.signal-desktop;
-          description = "Signal Desktop package. Override with a newer nixpkgs if the host package is expired.";
-        };
+          package = lib.mkOption {
+            type = lib.types.package;
+            default = pkgs.signal-desktop;
+            description = "Signal Desktop package. Override with a newer nixpkgs if the host package is expired.";
+          };
 
-        desktopFile = lib.mkOption {
-          type = lib.types.str;
-          default = defaultDesktopFile;
-          description = "Desktop file ID used for URI defaults. nixpkgs 7.x ships signal-desktop.desktop; 8.x ships signal.desktop.";
-        };
+          desktopFile = lib.mkOption {
+            type = lib.types.str;
+            default = defaultDesktopFile;
+            description = "Desktop file ID used for URI defaults. nixpkgs 7.x ships signal-desktop.desktop; 8.x ships signal.desktop.";
+          };
 
-        extraFlags = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Extra flags passed to signal-desktop. Use --ozone-platform=x11 only for Wayland troubleshooting.";
+          extraFlags = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Extra flags passed to signal-desktop. Use --ozone-platform=x11 only for Wayland troubleshooting.";
+          };
         };
       };
 
       config = lib.mkIf cfg.enable {
+          # @option widget = "switch"; label = "Handle sgnl:// links"; group = "Signal"; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Set Signal as the default handler for sgnl:// and signalcaptcha:// links.";
+          ojuny.patch.signal.setDefaultUriHandler = true;
+
+          # @option widget = "switch"; label = "Add to launcher defaults"; group = "Signal"; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Expose Signal to desktop.ojuny.defaultApps.";
+          ojuny.patch.signal.addToDefaultApps = true;
+
+          # @option widget = "package"; label = "Signal package"; group = "Advanced"; hidden = true; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Override the Signal package, for example with a newer nixpkgs if the host package is expired.";
+          ojuny.patch.signal.package = pkgs.signal-desktop;
+
+          # @option widget = "list"; label = "Extra launch flags"; group = "Advanced"; hidden = true; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Extra arguments for signal-desktop, for example --ozone-platform=x11.";
+          ojuny.patch.signal.extraFlags = [ ];
+
           assertions = [
             {
               assertion = lib.hasSuffix ".desktop" cfg.desktopFile;

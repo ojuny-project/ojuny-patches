@@ -1,5 +1,6 @@
 name: AI desktop apps
 id: patch-ai-apps
+tags: ai, apps
 description: Installs opt-in ChatGPT, T3 Code, OpenClaw and LM Studio desktop packages plus Chromium web-app presets for Claude, Perplexity, Grok and Hermes. Hosted apps and web-app table rows stay off until enabled; no local model server.
 dependencies:
 inputs: chromium-webapps

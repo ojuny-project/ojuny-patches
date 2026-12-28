@@ -13,12 +13,17 @@
   flake.modules.nixos.patch-kernel-config =
     { config, lib, ... }:
     {
-      options.ojuny.patch.kernel-config.enable = lib.mkEnableOption "the kernel parameters patch";
-
-      # @option widget = "switch"; label = "Kernel parameters"; group = "Kernel parameters"; groupOrder = 10; order = 10; description = "Enable validated extra kernel command-line parameters.";
-      config.ojuny.patch.kernel-config.enable = false;
+      options = {
+        ojuny.patch.kernel-config.enable =
+          lib.mkEnableOption "the kernel parameters patch";
+      };
 
       imports = [ self.modules.nixos.kernel-config-backend ];
+
+      config = {
+        # @option widget = "switch"; label = "Kernel parameters"; group = "Kernel parameters"; groupOrder = 10; order = 10; description = "Enable validated extra kernel command-line parameters.";
+        ojuny.patch.kernel-config.enable = false;
+      };
     };
 
   flake.modules.nixos.kernel-config-backend =
@@ -52,29 +57,31 @@
         + "and A-Z a-z 0-9 _ . , : / @ % + ~ = - in the value.";
     in
     {
-      options.ojuny = {
-        kernel.params = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          example = [
-            "iommu=pt"
-            "mem_sleep_default=s2idle"
-          ];
-          description = "Extra kernel command-line parameters. Each entry must be name or name=value.";
-        };
+      options = {
+        ojuny = {
+          kernel.params = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            example = [
+              "iommu=pt"
+              "mem_sleep_default=s2idle"
+            ];
+            description = "Extra kernel command-line parameters. Each entry must be name or name=value.";
+          };
 
-        kernel.invalidParams = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = invalidParams;
-          internal = true;
-          readOnly = true;
-        };
+          kernel.invalidParams = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = invalidParams;
+            internal = true;
+            readOnly = true;
+          };
 
-        kernel.commandLine = lib.mkOption {
-          type = lib.types.str;
-          default = commandLine;
-          internal = true;
-          readOnly = true;
+          kernel.commandLine = lib.mkOption {
+            type = lib.types.str;
+            default = commandLine;
+            internal = true;
+            readOnly = true;
+          };
         };
       };
 

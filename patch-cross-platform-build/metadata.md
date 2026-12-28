@@ -1,5 +1,6 @@
 name: Cross-platform build
 id: patch-cross-platform-build
+tags: development, system, hardware
 description: Enables x86_64 and aarch64 build compatibility on the opposite host by configuring binfmt emulation, Nix extra-platforms, and sandbox paths, using QEMU for aarch64 builds on x86_64 and FEX for x86_64 builds on aarch64.
 dependencies:
 version: 1

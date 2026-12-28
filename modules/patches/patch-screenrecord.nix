@@ -14,293 +14,19 @@
   flake.modules.nixos.patch-screenrecord =
     { config, lib, ... }:
     {
-      options.ojuny.patch.screenrecord.enable = lib.mkEnableOption "the screen recording patch";
-
-      # @option widget = "switch"; label = "Screen recording"; group = "Screen recording"; groupOrder = 10; order = 10; description = "Install the GPU screen recorder, replay buffer, webcam overlay and recording indicator."
-      config.ojuny.patch.screenrecord.enable = false;
+      options = {
+        ojuny.patch.screenrecord.enable = lib.mkEnableOption "the screen recording patch";
+      };
 
       imports = [ self.modules.nixos.screenrecord-backend ];
+
+      config = {
+        # @option widget = "switch"; label = "Screen recording"; group = "Screen recording"; groupOrder = 10; order = 10; description = "Install the GPU screen recorder, replay buffer, webcam overlay and recording indicator."
+        ojuny.patch.screenrecord.enable = false;
+      };
     };
 
   flake.modules.nixos.screenrecord-backend =
-    { lib, ... }:
-    {
-      imports = [ self.modules.nixos.screenrecord-install ];
-
-      options.ojuny.patch.screenrecord = {
-        backend = lib.mkOption {
-          type = lib.types.enum [
-            "auto"
-            "gpu-screen-recorder"
-            "wf-recorder"
-          ];
-          default = "auto";
-          description = "Recorder backend. auto prefers gpu-screen-recorder and falls back to wf-recorder.";
-        };
-
-        target = lib.mkOption {
-          type = lib.types.enum [
-            "region"
-            "fullscreen"
-          ];
-          default = "region";
-          description = "Capture target. region opens the slurp picker.";
-        };
-
-        outputDir = lib.mkOption {
-          type = lib.types.str;
-          default = "~/Videos";
-          description = "Recording output directory. A leading ~ expands to the user home.";
-        };
-
-        frameRate = lib.mkOption {
-          type = lib.types.ints.between 15 240;
-          default = 60;
-          description = "Capture frame rate.";
-        };
-
-        resolution = lib.mkOption {
-          type = lib.types.str;
-          default = "";
-          description = "Optional WxH for gpu-screen-recorder. Empty means native.";
-        };
-
-        audio = {
-          desktop = {
-            enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description = "Record desktop audio.";
-            };
-            sink = lib.mkOption {
-              type = lib.types.str;
-              default = "";
-              description = "Sink name. Empty follows the default sink.";
-            };
-            mute = lib.mkOption {
-              type = lib.types.bool;
-              default = false;
-              description = "Omit desktop audio at start.";
-            };
-          };
-
-          microphone = {
-            enable = lib.mkOption {
-              type = lib.types.bool;
-              default = false;
-              description = "Record microphone audio.";
-            };
-            source = lib.mkOption {
-              type = lib.types.str;
-              default = "";
-              description = "Source name. Empty follows the default source.";
-            };
-            mute = lib.mkOption {
-              type = lib.types.bool;
-              default = false;
-              description = "Omit microphone audio at start.";
-            };
-          };
-
-          levelMeter = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Install cava and pavucontrol and expose the level command.";
-          };
-        };
-
-        webcam = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Start the patch-scoped webcam overlay with a recording.";
-          };
-          device = lib.mkOption {
-            type = lib.types.str;
-            default = "";
-            description = "V4L2 device. Empty probes the video nodes and picks the first capture node.";
-          };
-          size = lib.mkOption {
-            type = lib.types.enum [
-              "small"
-              "medium"
-              "large"
-            ];
-            default = "medium";
-            description = "Overlay height preset.";
-          };
-          position = lib.mkOption {
-            type = lib.types.enum [
-              "top-left"
-              "top-right"
-              "bottom-left"
-              "bottom-right"
-            ];
-            default = "bottom-right";
-            description = "Overlay position inside the recorded region or active monitor.";
-          };
-          crop = lib.mkOption {
-            type = lib.types.enum [
-              "8:9"
-              "1:1"
-              "16:9"
-            ];
-            default = "8:9";
-            description = "Camera crop shape.";
-          };
-          format = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "V4L2 pixel format such as MJPG or YUYV. Null uses the device default.";
-          };
-          resolution = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Capture resolution as WxH, for example 1280x720. Null uses the device default.";
-          };
-        };
-
-        buffer = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Enable the replay buffer commands and binds.";
-          };
-          seconds = lib.mkOption {
-            type = lib.types.ints.between 10 300;
-            default = 30;
-            description = "Replay buffer length in seconds.";
-          };
-        };
-
-        indicator = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Install the DMS recording indicator.";
-          };
-          style = lib.mkOption {
-            type = lib.types.enum [
-              "plugin"
-              "privacy"
-            ];
-            default = "plugin";
-            description = "plugin installs the dedicated recording pill. privacy relies on the existing DMS privacy indicator.";
-          };
-          barId = lib.mkOption {
-            type = lib.types.str;
-            default = "default";
-            description = "DMS bar configuration that receives the widget.";
-          };
-        };
-
-        obs = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Install OBS Studio and optional global binds.";
-          };
-          globalBinds = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Add Mango global-key rules for OBS.";
-          };
-        };
-
-        binds = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Add the Mango recording binds.";
-          };
-        };
-      };
-
-      config = {
-        # @option widget = "dropdown"; label = "Backend"; group = "Capture"; groupOrder = 20; order = 10; choices = [ "auto" "gpu-screen-recorder" "wf-recorder" ]; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "auto prefers gpu-screen-recorder and falls back to wf-recorder. wf-recorder uses CPU encoding and has no replay buffer."
-        ojuny.patch.screenrecord.backend = "auto";
-
-        # @option widget = "dropdown"; label = "Capture target"; group = "Capture"; groupOrder = 20; order = 20; choices = [ "region" "fullscreen" ]; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "region opens the slurp picker. fullscreen records the active monitor."
-        ojuny.patch.screenrecord.target = "region";
-
-        # @option widget = "text"; label = "Output directory"; group = "Capture"; groupOrder = 20; order = 30; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Directory for recordings. ~ expands to the user home."
-        ojuny.patch.screenrecord.outputDir = "~/Videos";
-
-        # @option widget = "spin"; label = "Frame rate"; group = "Capture"; groupOrder = 20; order = 40; min = 15; max = 240; step = 5; unit = "fps"; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Capture frame rate. 60 is the default. Lower values reduce file size and CPU fallback load."
-        ojuny.patch.screenrecord.frameRate = 60;
-
-        # @option widget = "text"; label = "Resolution"; group = "Capture"; groupOrder = 20; order = 50; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Optional WxH for gpu-screen-recorder, for example 1920x1080. Empty means native resolution. Ignored by wf-recorder."
-        ojuny.patch.screenrecord.resolution = "";
-
-        # @option widget = "switch"; label = "Desktop audio"; group = "Audio"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Record the selected sink monitor source."
-        ojuny.patch.screenrecord.audio.desktop.enable = true;
-
-        # @option widget = "text"; label = "Desktop sink"; group = "Audio"; groupOrder = 30; order = 20; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.audio.desktop.enable"; visibleWhen.equals = true; description = "Sink name. Empty follows the current default sink. Use ojuny-screenrecord list-sinks to list names."
-        ojuny.patch.screenrecord.audio.desktop.sink = "";
-
-        # @option widget = "switch"; label = "Mute desktop at start"; group = "Audio"; groupOrder = 30; order = 30; visibleWhen.path = "ojuny.patch.screenrecord.audio.desktop.enable"; visibleWhen.equals = true; description = "Omit desktop audio from this recording. This does not change the global sink mute."
-        ojuny.patch.screenrecord.audio.desktop.mute = false;
-
-        # @option widget = "switch"; label = "Microphone"; group = "Audio"; groupOrder = 30; order = 40; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Record the selected microphone source. Off by default so a global recording bind does not silently open the microphone."
-        ojuny.patch.screenrecord.audio.microphone.enable = false;
-
-        # @option widget = "text"; label = "Microphone source"; group = "Audio"; groupOrder = 30; order = 50; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.audio.microphone.enable"; visibleWhen.equals = true; description = "Source name. Empty follows the current default source. Use ojuny-screenrecord list-sources to list names."
-        ojuny.patch.screenrecord.audio.microphone.source = "";
-
-        # @option widget = "switch"; label = "Mute microphone at start"; group = "Audio"; groupOrder = 30; order = 60; visibleWhen.path = "ojuny.patch.screenrecord.audio.microphone.enable"; visibleWhen.equals = true; description = "Omit microphone audio from this recording. This does not change the global source mute."
-        ojuny.patch.screenrecord.audio.microphone.mute = false;
-
-        # @option widget = "switch"; label = "Level meter"; group = "Audio"; groupOrder = 30; order = 70; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Install cava and pavucontrol and expose ojuny-screenrecord level. The meter runs only on demand."
-        ojuny.patch.screenrecord.audio.levelMeter = false;
-
-        # @option widget = "switch"; label = "Webcam overlay"; group = "Webcam"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Start the patch-scoped webcam overlay with a recording and include it in the captured region. Camera capture works out of the box; there is no standalone camera page and no detection UI."
-        ojuny.patch.screenrecord.webcam.enable = false;
-
-        # @option widget = "text"; label = "Camera device"; group = "Webcam"; groupOrder = 40; order = 20; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "V4L2 device such as /dev/video0. Empty probes the video nodes and picks the first that reports a capture format, so a metadata node is skipped. Use ojuny-screenrecord list-devices to list devices."
-        ojuny.patch.screenrecord.webcam.device = "";
-
-        # @option widget = "dropdown"; label = "Overlay size"; group = "Webcam"; groupOrder = 40; order = 30; choices = [ "small" "medium" "large" ]; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Overlay height preset: 270, 405, or 540 pixels."
-        ojuny.patch.screenrecord.webcam.size = "medium";
-
-        # @option widget = "dropdown"; label = "Overlay position"; group = "Webcam"; groupOrder = 40; order = 40; choices = [ "top-left" "top-right" "bottom-left" "bottom-right" ]; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Position inside the recorded region, or inside the active monitor for fullscreen recordings."
-        ojuny.patch.screenrecord.webcam.position = "bottom-right";
-
-        # @option widget = "dropdown"; label = "Overlay shape"; group = "Webcam"; groupOrder = 40; order = 50; choices = [ "8:9" "1:1" "16:9" ]; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Crop applied to the camera feed. 8:9 matches the portrait overlay."
-        ojuny.patch.screenrecord.webcam.crop = "8:9";
-
-        # @option widget = "text"; label = "Capture format"; group = "Webcam"; groupOrder = 40; order = 60; nullable = true; placeholder = "Device default"; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Four-character V4L2 pixel format such as MJPG or YUYV. Leave unset to use the device default. An unknown value is rejected and the overlay keeps the device default. Use ojuny-screenrecord list-formats to list supported values."
-        ojuny.patch.screenrecord.webcam.format = null;
-
-        # @option widget = "text"; label = "Capture resolution"; group = "Webcam"; groupOrder = 40; order = 70; nullable = true; placeholder = "Device default"; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Resolution as WxH, for example 1280x720. Leave unset to use the device default. The format must be supported at that size. Use ojuny-screenrecord list-formats to list supported values."
-        ojuny.patch.screenrecord.webcam.resolution = null;
-
-        # @option widget = "switch"; label = "Replay buffer"; group = "Replay buffer"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Enable the last-minute buffer and its Mango binds. Requires gpu-screen-recorder."
-        ojuny.patch.screenrecord.buffer.enable = false;
-
-        # @option widget = "spin"; label = "Buffer length"; group = "Replay buffer"; groupOrder = 50; order = 20; min = 10; max = 300; step = 5; unit = "s"; visibleWhen.path = "ojuny.patch.screenrecord.buffer.enable"; visibleWhen.equals = true; description = "Seconds kept in memory. Memory cost grows with bitrate and length."
-        ojuny.patch.screenrecord.buffer.seconds = 30;
-
-        # @option widget = "switch"; label = "Recording indicator"; group = "Indicator"; groupOrder = 60; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Install the DMS recording pill. It shows the duration and stops the recording on click."
-        ojuny.patch.screenrecord.indicator.enable = true;
-
-        # @option widget = "dropdown"; label = "Indicator style"; group = "Indicator"; groupOrder = 60; order = 20; choices = [ "plugin" "privacy" ]; visibleWhen.path = "ojuny.patch.screenrecord.indicator.enable"; visibleWhen.equals = true; description = "plugin installs the dedicated recording pill. privacy relies only on the existing DMS privacy indicator."
-        ojuny.patch.screenrecord.indicator.style = "plugin";
-
-        # @option widget = "text"; label = "Bar ID"; group = "Indicator"; groupOrder = 60; order = 30; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.indicator.style"; visibleWhen.equals = "plugin"; description = "DMS bar configuration that receives the widget. The default bar is named default."
-        ojuny.patch.screenrecord.indicator.barId = "default";
-
-        # @option widget = "switch"; label = "OBS Studio"; group = "OBS"; groupOrder = 70; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Install OBS for scenes and streaming. OBS is not driven by ojuny-screenrecord in v1."
-        ojuny.patch.screenrecord.obs.enable = false;
-
-        # @option widget = "switch"; label = "OBS global binds"; group = "OBS"; groupOrder = 70; order = 20; visibleWhen.path = "ojuny.patch.screenrecord.obs.enable"; visibleWhen.equals = true; description = "Add Mango global_key_binding rules for super+alt+o and super+alt+p. Configure the matching OBS hotkeys."
-        ojuny.patch.screenrecord.obs.globalBinds = true;
-
-        # @option widget = "switch"; label = "Mango keybinds"; group = "Keybinds"; groupOrder = 80; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Add the recording, replay and webcam binds. Chords are SUPER+ALT+R, B, S and W."
-        ojuny.patch.screenrecord.binds.enable = true;
-      };
-    };
-
-  flake.modules.nixos.screenrecord-install =
     {
       config,
       lib,
@@ -1117,7 +843,279 @@
       ];
     in
     {
+      options = {
+        ojuny.patch.screenrecord = {
+        backend = lib.mkOption {
+          type = lib.types.enum [
+            "auto"
+            "gpu-screen-recorder"
+            "wf-recorder"
+          ];
+          default = "auto";
+          description = "Recorder backend. auto prefers gpu-screen-recorder and falls back to wf-recorder.";
+        };
+
+        target = lib.mkOption {
+          type = lib.types.enum [
+            "region"
+            "fullscreen"
+          ];
+          default = "region";
+          description = "Capture target. region opens the slurp picker.";
+        };
+
+        outputDir = lib.mkOption {
+          type = lib.types.str;
+          default = "~/Videos";
+          description = "Recording output directory. A leading ~ expands to the user home.";
+        };
+
+        frameRate = lib.mkOption {
+          type = lib.types.ints.between 15 240;
+          default = 60;
+          description = "Capture frame rate.";
+        };
+
+        resolution = lib.mkOption {
+          type = lib.types.str;
+          default = "";
+          description = "Optional WxH for gpu-screen-recorder. Empty means native.";
+        };
+
+        audio = {
+          desktop = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Record desktop audio.";
+            };
+            sink = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Sink name. Empty follows the default sink.";
+            };
+            mute = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Omit desktop audio at start.";
+            };
+          };
+
+          microphone = {
+            enable = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Record microphone audio.";
+            };
+            source = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Source name. Empty follows the default source.";
+            };
+            mute = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Omit microphone audio at start.";
+            };
+          };
+
+          levelMeter = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install cava and pavucontrol and expose the level command.";
+          };
+        };
+
+        webcam = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Start the patch-scoped webcam overlay with a recording.";
+          };
+          device = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = "V4L2 device. Empty probes the video nodes and picks the first capture node.";
+          };
+          size = lib.mkOption {
+            type = lib.types.enum [
+              "small"
+              "medium"
+              "large"
+            ];
+            default = "medium";
+            description = "Overlay height preset.";
+          };
+          position = lib.mkOption {
+            type = lib.types.enum [
+              "top-left"
+              "top-right"
+              "bottom-left"
+              "bottom-right"
+            ];
+            default = "bottom-right";
+            description = "Overlay position inside the recorded region or active monitor.";
+          };
+          crop = lib.mkOption {
+            type = lib.types.enum [
+              "8:9"
+              "1:1"
+              "16:9"
+            ];
+            default = "8:9";
+            description = "Camera crop shape.";
+          };
+          format = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "V4L2 pixel format such as MJPG or YUYV. Null uses the device default.";
+          };
+          resolution = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Capture resolution as WxH, for example 1280x720. Null uses the device default.";
+          };
+        };
+
+        buffer = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Enable the replay buffer commands and binds.";
+          };
+          seconds = lib.mkOption {
+            type = lib.types.ints.between 10 300;
+            default = 30;
+            description = "Replay buffer length in seconds.";
+          };
+        };
+
+        indicator = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Install the DMS recording indicator.";
+          };
+          style = lib.mkOption {
+            type = lib.types.enum [
+              "plugin"
+              "privacy"
+            ];
+            default = "plugin";
+            description = "plugin installs the dedicated recording pill. privacy relies on the existing DMS privacy indicator.";
+          };
+          barId = lib.mkOption {
+            type = lib.types.str;
+            default = "default";
+            description = "DMS bar configuration that receives the widget.";
+          };
+        };
+
+        obs = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Install OBS Studio and optional global binds.";
+          };
+          globalBinds = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Add Mango global-key rules for OBS.";
+          };
+        };
+
+        binds = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Add the Mango recording binds.";
+          };
+        };
+        };
+      };
+
       config = lib.mkIf active {
+        # @option widget = "dropdown"; label = "Backend"; group = "Capture"; groupOrder = 20; order = 10; choices = [ "auto" "gpu-screen-recorder" "wf-recorder" ]; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "auto prefers gpu-screen-recorder and falls back to wf-recorder. wf-recorder uses CPU encoding and has no replay buffer."
+        ojuny.patch.screenrecord.backend = "auto";
+
+        # @option widget = "dropdown"; label = "Capture target"; group = "Capture"; groupOrder = 20; order = 20; choices = [ "region" "fullscreen" ]; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "region opens the slurp picker. fullscreen records the active monitor."
+        ojuny.patch.screenrecord.target = "region";
+
+        # @option widget = "text"; label = "Output directory"; group = "Capture"; groupOrder = 20; order = 30; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Directory for recordings. ~ expands to the user home."
+        ojuny.patch.screenrecord.outputDir = "~/Videos";
+
+        # @option widget = "spin"; label = "Frame rate"; group = "Capture"; groupOrder = 20; order = 40; min = 15; max = 240; step = 5; unit = "fps"; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Capture frame rate. 60 is the default. Lower values reduce file size and CPU fallback load."
+        ojuny.patch.screenrecord.frameRate = 60;
+
+        # @option widget = "text"; label = "Resolution"; group = "Capture"; groupOrder = 20; order = 50; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Optional WxH for gpu-screen-recorder, for example 1920x1080. Empty means native resolution. Ignored by wf-recorder."
+        ojuny.patch.screenrecord.resolution = "";
+
+        # @option widget = "switch"; label = "Desktop audio"; group = "Audio"; groupOrder = 30; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Record the selected sink monitor source."
+        ojuny.patch.screenrecord.audio.desktop.enable = true;
+
+        # @option widget = "text"; label = "Desktop sink"; group = "Audio"; groupOrder = 30; order = 20; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.audio.desktop.enable"; visibleWhen.equals = true; description = "Sink name. Empty follows the current default sink. Use ojuny-screenrecord list-sinks to list names."
+        ojuny.patch.screenrecord.audio.desktop.sink = "";
+
+        # @option widget = "switch"; label = "Mute desktop at start"; group = "Audio"; groupOrder = 30; order = 30; visibleWhen.path = "ojuny.patch.screenrecord.audio.desktop.enable"; visibleWhen.equals = true; description = "Omit desktop audio from this recording. This does not change the global sink mute."
+        ojuny.patch.screenrecord.audio.desktop.mute = false;
+
+        # @option widget = "switch"; label = "Microphone"; group = "Audio"; groupOrder = 30; order = 40; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Record the selected microphone source. Off by default so a global recording bind does not silently open the microphone."
+        ojuny.patch.screenrecord.audio.microphone.enable = false;
+
+        # @option widget = "text"; label = "Microphone source"; group = "Audio"; groupOrder = 30; order = 50; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.audio.microphone.enable"; visibleWhen.equals = true; description = "Source name. Empty follows the current default source. Use ojuny-screenrecord list-sources to list names."
+        ojuny.patch.screenrecord.audio.microphone.source = "";
+
+        # @option widget = "switch"; label = "Mute microphone at start"; group = "Audio"; groupOrder = 30; order = 60; visibleWhen.path = "ojuny.patch.screenrecord.audio.microphone.enable"; visibleWhen.equals = true; description = "Omit microphone audio from this recording. This does not change the global source mute."
+        ojuny.patch.screenrecord.audio.microphone.mute = false;
+
+        # @option widget = "switch"; label = "Level meter"; group = "Audio"; groupOrder = 30; order = 70; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Install cava and pavucontrol and expose ojuny-screenrecord level. The meter runs only on demand."
+        ojuny.patch.screenrecord.audio.levelMeter = false;
+
+        # @option widget = "switch"; label = "Webcam overlay"; group = "Webcam"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Start the patch-scoped webcam overlay with a recording and include it in the captured region. Camera capture works out of the box; there is no standalone camera page and no detection UI."
+        ojuny.patch.screenrecord.webcam.enable = false;
+
+        # @option widget = "text"; label = "Camera device"; group = "Webcam"; groupOrder = 40; order = 20; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "V4L2 device such as /dev/video0. Empty probes the video nodes and picks the first that reports a capture format, so a metadata node is skipped. Use ojuny-screenrecord list-devices to list devices."
+        ojuny.patch.screenrecord.webcam.device = "";
+
+        # @option widget = "dropdown"; label = "Overlay size"; group = "Webcam"; groupOrder = 40; order = 30; choices = [ "small" "medium" "large" ]; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Overlay height preset: 270, 405, or 540 pixels."
+        ojuny.patch.screenrecord.webcam.size = "medium";
+
+        # @option widget = "dropdown"; label = "Overlay position"; group = "Webcam"; groupOrder = 40; order = 40; choices = [ "top-left" "top-right" "bottom-left" "bottom-right" ]; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Position inside the recorded region, or inside the active monitor for fullscreen recordings."
+        ojuny.patch.screenrecord.webcam.position = "bottom-right";
+
+        # @option widget = "dropdown"; label = "Overlay shape"; group = "Webcam"; groupOrder = 40; order = 50; choices = [ "8:9" "1:1" "16:9" ]; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Crop applied to the camera feed. 8:9 matches the portrait overlay."
+        ojuny.patch.screenrecord.webcam.crop = "8:9";
+
+        # @option widget = "text"; label = "Capture format"; group = "Webcam"; groupOrder = 40; order = 60; nullable = true; placeholder = "Device default"; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Four-character V4L2 pixel format such as MJPG or YUYV. Leave unset to use the device default. An unknown value is rejected and the overlay keeps the device default. Use ojuny-screenrecord list-formats to list supported values."
+        ojuny.patch.screenrecord.webcam.format = null;
+
+        # @option widget = "text"; label = "Capture resolution"; group = "Webcam"; groupOrder = 40; order = 70; nullable = true; placeholder = "Device default"; visibleWhen.path = "ojuny.patch.screenrecord.webcam.enable"; visibleWhen.equals = true; description = "Resolution as WxH, for example 1280x720. Leave unset to use the device default. The format must be supported at that size. Use ojuny-screenrecord list-formats to list supported values."
+        ojuny.patch.screenrecord.webcam.resolution = null;
+
+        # @option widget = "switch"; label = "Replay buffer"; group = "Replay buffer"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Enable the last-minute buffer and its Mango binds. Requires gpu-screen-recorder."
+        ojuny.patch.screenrecord.buffer.enable = false;
+
+        # @option widget = "spin"; label = "Buffer length"; group = "Replay buffer"; groupOrder = 50; order = 20; min = 10; max = 300; step = 5; unit = "s"; visibleWhen.path = "ojuny.patch.screenrecord.buffer.enable"; visibleWhen.equals = true; description = "Seconds kept in memory. Memory cost grows with bitrate and length."
+        ojuny.patch.screenrecord.buffer.seconds = 30;
+
+        # @option widget = "switch"; label = "Recording indicator"; group = "Indicator"; groupOrder = 60; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Install the DMS recording pill. It shows the duration and stops the recording on click."
+        ojuny.patch.screenrecord.indicator.enable = true;
+
+        # @option widget = "dropdown"; label = "Indicator style"; group = "Indicator"; groupOrder = 60; order = 20; choices = [ "plugin" "privacy" ]; visibleWhen.path = "ojuny.patch.screenrecord.indicator.enable"; visibleWhen.equals = true; description = "plugin installs the dedicated recording pill. privacy relies only on the existing DMS privacy indicator."
+        ojuny.patch.screenrecord.indicator.style = "plugin";
+
+        # @option widget = "text"; label = "Bar ID"; group = "Indicator"; groupOrder = 60; order = 30; advanced = true; visibleWhen.path = "ojuny.patch.screenrecord.indicator.style"; visibleWhen.equals = "plugin"; description = "DMS bar configuration that receives the widget. The default bar is named default."
+        ojuny.patch.screenrecord.indicator.barId = "default";
+
+        # @option widget = "switch"; label = "OBS Studio"; group = "OBS"; groupOrder = 70; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Install OBS for scenes and streaming. OBS is not driven by ojuny-screenrecord in v1."
+        ojuny.patch.screenrecord.obs.enable = false;
+
+        # @option widget = "switch"; label = "OBS global binds"; group = "OBS"; groupOrder = 70; order = 20; visibleWhen.path = "ojuny.patch.screenrecord.obs.enable"; visibleWhen.equals = true; description = "Add Mango global_key_binding rules for super+alt+o and super+alt+p. Configure the matching OBS hotkeys."
+        ojuny.patch.screenrecord.obs.globalBinds = true;
+
+        # @option widget = "switch"; label = "Mango keybinds"; group = "Keybinds"; groupOrder = 80; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Add the recording, replay and webcam binds. Chords are SUPER+ALT+R, B, S and W."
+        ojuny.patch.screenrecord.binds.enable = true;
+
         assertions = [
           {
             assertion = config.services.pipewire.enable;
