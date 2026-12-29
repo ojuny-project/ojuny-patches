@@ -85,9 +85,16 @@ in
         icon = "preferences-system";
         category = "session";
       };
+
+      terminalApp = {
+        package = pkgs.ghostty;
+        desktop = "com.mitchellh.ghostty.desktop";
+        icon = "com.mitchellh.ghostty";
+        category = "tools";
+      };
     in
     {
-      imports = [ obunnyModule ];
+      
 
       options = {
         ojuny.patch.obunny-desktop = {
@@ -107,6 +114,12 @@ in
             type = lib.types.bool;
             default = true;
             description = "Install and allowlist the basic GNOME application set.";
+          };
+
+          terminal = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Add the Ghostty terminal to the Obunny drawer application set.";
           };
 
           apps = lib.mkOption {
@@ -190,10 +203,13 @@ in
       };
 
       config = {
+
+        imports = [ obunnyModule ];
+
         # @option widget = "switch"; label = "GDM greeter"; group = "Desktop"; groupOrder = 10; order = 10; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Enable the Obunny GDM greeter and display manager. Off by default so the mainline Ojuny greeter stays in use.";
         ojuny.patch.obunny-desktop.greeter = false;
 
-        # @option widget = "switch"; label = "Bottom bar"; group = "Desktop"; groupOrder = 10; order = 20; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Show the Obunny bottom bar with overview, drawer, keyboard, power, screenshot and close buttons.";
+        # @option widget = "switch"; label = "Bottom bar"; group = "Desktop"; groupOrder = 10; order = 20; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Show the Obunny bottom bar with the clock, overview, drawer, keyboard, power, screenshot, notification and close buttons.";
         ojuny.patch.obunny-desktop.waybar = true;
 
         # @option widget = "switch"; label = "Obunny Stylix defaults"; group = "Desktop"; groupOrder = 10; order = 30; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Apply the Obunny Stylix defaults for palette, wallpaper, fonts and icons with override priority over host Stylix settings when enabled. Off by default so the host Ojuny theme stays in control.";
@@ -201,6 +217,9 @@ in
 
         # @option widget = "switch"; label = "GNOME applications"; group = "Applications"; groupOrder = 20; order = 10; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Install the basic GNOME application set and add it to the Obunny drawer allowlist.";
         ojuny.patch.obunny-desktop.gnomeApps = true;
+
+        # @option widget = "switch"; label = "Terminal"; group = "Applications"; groupOrder = 20; order = 15; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Add the Ghostty terminal to the Obunny drawer application set.";
+        ojuny.patch.obunny-desktop.terminal = false;
 
         # @option widget = "table-list"; label = "Extra applications"; group = "Applications"; groupOrder = 20; order = 20; columns = [ "package" "desktop" "icon" "category" ]; columnTypes = [ "str" "str" "str" "dropdown" ]; choices = [ "stop" "session" "learn" "view" "tools" "edit" "play" "other" ]; addLabel = "Add application"; visibleWhen.path = "ojuny.patch.obunny-desktop.enable"; visibleWhen.equals = true; description = "Applications added to the Obunny drawer. package is a nixpkgs attribute path such as firefox or gnome.nautilus; desktop is the desktop entry file name; icon is the icon name used by the tile generator; category selects the color role.";
         ojuny.patch.obunny-desktop.apps = [ ];
@@ -256,6 +275,7 @@ in
           gnomeApps.enable = cfg.gnomeApps;
           apps =
             map resolveApp cfg.apps
+            ++ lib.optional cfg.terminal terminalApp
             ++ lib.optional (cfg.nixSettingsGui && options ? services.nix-settings-gui) nixSettingsGuiApp;
           waybar.enable = cfg.waybar;
           drawer = {

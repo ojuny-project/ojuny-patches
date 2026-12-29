@@ -1979,7 +1979,7 @@ in
               g13 = {
                 description = "Logitech G13 driver";
                 after = [ "graphical-session.target" ];
-                wants = [ "graphical-session.target" ];
+                partOf = [ "graphical-session.target" ];
                 path = [
                   g13Cli
                   pkgs.coreutils
@@ -1992,12 +1992,13 @@ in
                   StandardOutput = "journal";
                   StandardError = "journal";
                 };
-                wantedBy = [ "default.target" ];
+                wantedBy = [ "graphical-session.target" ];
               };
               g13-filter = {
                 description = "Ojuny G13 stick debounce";
-                after = [ "g13.service" ];
+                after = [ "graphical-session.target" "g13.service" ];
                 wants = [ "g13.service" ];
+                partOf = [ "graphical-session.target" ];
                 path = [ g13Filter ];
                 serviceConfig = {
                   Type = "simple";
@@ -2007,7 +2008,7 @@ in
                   StandardOutput = "journal";
                   StandardError = "journal";
                 };
-                wantedBy = [ "default.target" ];
+                wantedBy = [ "graphical-session.target" ];
               };
             }
             // lib.optionalAttrs cfg.display.enable (
