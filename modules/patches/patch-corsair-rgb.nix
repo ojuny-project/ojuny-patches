@@ -1654,34 +1654,33 @@
           };
         };
 
-      } // lib.optionalAttrs (options ? desktop.ojuny.dankMenu) {
-        desktop.ojuny.dankMenu.extraEntries = lib.mkIf (
-          active && namedColorsAvailable && cfg.dms.menuEntry
-        ) {
-          "trigger.ojuny-rgb" = {
-            icon = "lightbulb";
-            label = "Dynamic RGB";
-            aliases = [
-              "rgb"
-              "keyboard"
-            ];
-          };
-          "trigger.ojuny-rgb.toggle" = {
-            icon = "toggle_on";
-            label = "Toggle lighting";
-            action = "${ojunyRgb}/bin/ojuny-rgb toggle";
-          };
-          "trigger.ojuny-rgb.reload" = {
-            icon = "refresh";
-            label = "Reload lighting";
-            action = "${ojunyRgb}/bin/ojuny-rgb reload";
-          };
-          "trigger.ojuny-rgb.status" = {
-            icon = "info";
-            label = "Lighting status";
-            action = "ghostty -e sh -c '${ojunyRgb}/bin/ojuny-rgb status; printf \"\\nPress Enter to close.\\n\"; read -r _'";
-          };
-        };
+        desktop.ojuny.dankMenu.extraEntries = lib.mkIf (options ? desktop.ojuny.dankMenu) (
+          lib.mkIf (active && namedColorsAvailable && cfg.dms.menuEntry) {
+            "trigger.ojuny-rgb" = {
+              icon = "lightbulb";
+              label = "Dynamic RGB";
+              aliases = [
+                "rgb"
+                "keyboard"
+              ];
+            };
+            "trigger.ojuny-rgb.toggle" = {
+              icon = "toggle_on";
+              label = "Toggle lighting";
+              action = "${ojunyRgb}/bin/ojuny-rgb toggle";
+            };
+            "trigger.ojuny-rgb.reload" = {
+              icon = "refresh";
+              label = "Reload lighting";
+              action = "${ojunyRgb}/bin/ojuny-rgb reload";
+            };
+            "trigger.ojuny-rgb.status" = {
+              icon = "info";
+              label = "Lighting status";
+              action = "ghostty -e sh -c '${ojunyRgb}/bin/ojuny-rgb status; printf \"\\nPress Enter to close.\\n\"; read -r _'";
+            };
+          }
+        );
       };
     };
 }

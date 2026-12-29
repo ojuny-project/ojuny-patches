@@ -81,7 +81,7 @@
         };
       };
 
-      config = lib.mkIf active {
+      config = {
         # @option widget = "switch"; label = "Allow runtime actions"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Allow the maintenance agent to ask for mutating ojuny commands. Every request still needs approval, and sudo, rebuilds, and package changes stay denied.";
         ojuny.patch.ojuny-agent.runtimeActions = false;
 
@@ -97,7 +97,7 @@
         # @option widget = "multiline"; label = "Plan agent prompt"; group = "Agents"; visibleWhen.path = "ojuny.patch.ojuny-agent.enable"; visibleWhen.equals = true; description = "Custom system prompt for the OpenCode plan agent. Empty uses the built-in prompt.";
         ojuny.patch.ojuny-agent.planPrompt = "";
 
-        assertions = [
+        assertions = lib.mkIf active [
           {
             assertion = development.enable;
             message = "patch-ojuny-agent requires patch-development. Set ojuny.patch.development.enable = true.";

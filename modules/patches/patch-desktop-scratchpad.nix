@@ -163,14 +163,14 @@ in
         };
       };
 
-      config = lib.mkIf active {
+      config = {
         # @option widget = "list"; label = "Modifiers"; group = "Keybind"; itemLabel = "Modifier"; addLabel = "Add modifier"; visibleWhen.path = "ojuny.patch.desktop-scratchpad.enable"; visibleWhen.equals = true; description = "Mango modifier keys that summon Desktop Scratchpad.";
         ojuny.patch.desktop-scratchpad.modifier = [ "ALT" ];
 
         # @option widget = "list"; label = "Keys"; group = "Keybind"; itemLabel = "Key"; addLabel = "Add key"; visibleWhen.path = "ojuny.patch.desktop-scratchpad.enable"; visibleWhen.equals = true; description = "Mango key names that summon Desktop Scratchpad.";
         ojuny.patch.desktop-scratchpad.keys = [ "grave" ];
 
-        assertions = [
+        assertions = lib.mkIf active [
           {
             assertion = hasScratchpad;
             message = "ojuny.patch.desktop-scratchpad requires inputs.desktop-scratchpad. Add github:ojuny-project/desktop-scratchpad to the host flake.";
@@ -181,24 +181,30 @@ in
           }
         ];
 
-        environment.systemPackages = [ toggle ] ++ lib.optional hasScratchpad scratchpadPackage;
+        environment.systemPackages = lib.mkIf active (
+          [ toggle ] ++ lib.optional hasScratchpad scratchpadPackage
+        );
 
-        desktop.ojuny.mango.binds.common.ojunyDesktopScratchpad = lib.mkIf (cfg.modifier != [ ] || cfg.keys != [ ]) {
-          modifier = cfg.modifier;
-          keys = cfg.keys;
-          dispatcher = "spawn";
-          args = "${toggle}/bin/ojuny-desktop-scratchpad-toggle";
-          description = "Toggle Desktop Scratchpad";
-          group = "Applications";
-          subcat = "Scratchpad";
-        };
-
-        desktop.ojuny.mango.rules.window_rule = lib.mkAfter [
-          {
-            app_id = appId;
-            is_named_scratchpad = 1;
+        desktop.ojuny.mango.binds.common.ojunyDesktopScratchpad = lib.mkIf active (
+          lib.mkIf (cfg.modifier != [ ] || cfg.keys != [ ]) {
+            modifier = cfg.modifier;
+            keys = cfg.keys;
+            dispatcher = "spawn";
+            args = "${toggle}/bin/ojuny-desktop-scratchpad-toggle";
+            description = "Toggle Desktop Scratchpad";
+            group = "Applications";
+            subcat = "Scratchpad";
           }
-        ];
+        );
+
+        desktop.ojuny.mango.rules.window_rule = lib.mkIf active (
+          lib.mkAfter [
+            {
+              app_id = appId;
+              is_named_scratchpad = 1;
+            }
+          ]
+        );
       };
     };
 }

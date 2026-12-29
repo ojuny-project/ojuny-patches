@@ -89,7 +89,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "text"; label = "Repository"; group = "Home snapshots";
         ojuny.patch.home-snapshots.repository = "/var/lib/ojuny/home-restic";
 
@@ -120,64 +120,64 @@
         # @option widget = "spin"; label = "Keep monthly"; group = "Home snapshots";
         ojuny.patch.home-snapshots.keepMonthly = 6;
 
-          assertions = [
-            {
-              assertion = cfg.repository != "";
-              message = "home-snapshots requires a repository";
-            }
-            {
-              assertion = cfg.passwordFile != "";
-              message = "home-snapshots requires a passwordFile";
-            }
-            {
-              assertion = lib.all (path: path == "/home" || lib.hasPrefix "/home/" path) cfg.paths;
-              message = "home-snapshots may only snapshot paths under /home";
-            }
-          ];
+        assertions = lib.mkIf cfg.enable [
+          {
+            assertion = cfg.repository != "";
+            message = "home-snapshots requires a repository";
+          }
+          {
+            assertion = cfg.passwordFile != "";
+            message = "home-snapshots requires a passwordFile";
+          }
+          {
+            assertion = lib.all (path: path == "/home" || lib.hasPrefix "/home/" path) cfg.paths;
+            message = "home-snapshots may only snapshot paths under /home";
+          }
+        ];
 
-          environment.systemPackages = [ pkgs.restic ];
+        environment.systemPackages = lib.mkIf cfg.enable [ pkgs.restic ];
 
-          systemd.services.restic-home = {
-            serviceConfig.Type = "oneshot";
-            environment = {
-              RESTIC_REPOSITORY = cfg.repository;
-              RESTIC_PASSWORD_FILE = cfg.passwordFile;
-            };
-            preStart = ''
-              ${lib.optionalString localRepository ''
-                install -d -m 700 ${builtins.dirOf cfg.repository}
-              ''}
-              install -d -m 700 ${builtins.dirOf cfg.passwordFile}
-              if [ ! -f ${cfg.passwordFile} ]; then
-                install -m 600 /dev/null ${cfg.passwordFile}
-                ${pkgs.openssl}/bin/openssl rand -base64 32 > ${cfg.passwordFile}
-              fi
-            '';
-            script = ''
-              ${pkgs.restic}/bin/restic snapshots >/dev/null 2>&1 \
-                || ${pkgs.restic}/bin/restic init
-              ${pkgs.restic}/bin/restic backup --tag ojuny-home \
-                ${lib.escapeShellArgs cfg.paths} ${lib.escapeShellArgs excludes}
-              ${pkgs.restic}/bin/restic forget --tag ojuny-home \
-                --keep-daily ${toString cfg.keepDaily} \
-                --keep-weekly ${toString cfg.keepWeekly} \
-                --keep-monthly ${toString cfg.keepMonthly} --prune
-            '';
+        systemd.services.restic-home = lib.mkIf cfg.enable {
+          serviceConfig.Type = "oneshot";
+          environment = {
+            RESTIC_REPOSITORY = cfg.repository;
+            RESTIC_PASSWORD_FILE = cfg.passwordFile;
           };
+          preStart = ''
+            ${lib.optionalString localRepository ''
+              install -d -m 700 ${builtins.dirOf cfg.repository}
+            ''}
+            install -d -m 700 ${builtins.dirOf cfg.passwordFile}
+            if [ ! -f ${cfg.passwordFile} ]; then
+              install -m 600 /dev/null ${cfg.passwordFile}
+              ${pkgs.openssl}/bin/openssl rand -base64 32 > ${cfg.passwordFile}
+            fi
+          '';
+          script = ''
+            ${pkgs.restic}/bin/restic snapshots >/dev/null 2>&1 \
+              || ${pkgs.restic}/bin/restic init
+            ${pkgs.restic}/bin/restic backup --tag ojuny-home \
+              ${lib.escapeShellArgs cfg.paths} ${lib.escapeShellArgs excludes}
+            ${pkgs.restic}/bin/restic forget --tag ojuny-home \
+              --keep-daily ${toString cfg.keepDaily} \
+              --keep-weekly ${toString cfg.keepWeekly} \
+              --keep-monthly ${toString cfg.keepMonthly} --prune
+          '';
+        };
 
-          systemd.timers.restic-home = {
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnCalendar =
-                if cfg.schedule == "hourly" then
-                  "hourly"
-                else if cfg.schedule == "daily" then
-                  "daily"
-                else
-                  "weekly";
-              Persistent = true;
-            };
+        systemd.timers.restic-home = lib.mkIf cfg.enable {
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnCalendar =
+              if cfg.schedule == "hourly" then
+                "hourly"
+              else if cfg.schedule == "daily" then
+                "daily"
+              else
+                "weekly";
+            Persistent = true;
           };
+        };
       };
     };
 }

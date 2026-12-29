@@ -97,7 +97,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "switch"; label = "Lutris"; group = "Launchers"; description = "Install Lutris. It fetches DXVK and VKD3D on first launch."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
         ojuny.patch.gaming-launchers.lutris.enable = true;
 
@@ -116,13 +116,17 @@
         # @option widget = "switch"; label = "Proton GE for Steam"; group = "Wine and Proton"; description = "Add Proton GE to Steam Play when Steam is enabled. It is not added to system packages."; visibleWhen.path = "ojuny.patch.gaming-launchers.enable"; visibleWhen.equals = true;
         ojuny.patch.gaming-launchers.protonGE = true;
 
-          environment.systemPackages = lib.optionals launcherEnabled (launcherPackages ++ sharedPackages);
+        environment.systemPackages = lib.mkIf cfg.enable (
+          lib.optionals launcherEnabled (launcherPackages ++ sharedPackages)
+        );
 
-          hardware.graphics.enable = lib.mkIf launcherEnabled true;
+        hardware.graphics.enable = lib.mkIf cfg.enable (lib.mkIf launcherEnabled true);
 
-          programs.steam.extraCompatPackages = lib.mkIf (cfg.protonGE && config.programs.steam.enable) [
+        programs.steam.extraCompatPackages = lib.mkIf cfg.enable (
+          lib.mkIf (cfg.protonGE && config.programs.steam.enable) [
             pkgs.proton-ge-bin
-          ];
+          ]
+        );
       };
     };
 }

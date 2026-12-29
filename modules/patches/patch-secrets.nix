@@ -222,7 +222,7 @@ in
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "dropdown"; label = "Backend"; group = "Backend"; choices = [ "age" "sops" ]; description = "age decrypts individual files. sops decrypts a sops file with the same age identity.";
         ojuny.patch.secrets.backend = "age";
 
@@ -251,7 +251,7 @@ in
           order = 10;
         */
 
-        assertions =
+        assertions = lib.mkIf cfg.enable (
           [
             {
               assertion = lib.hasPrefix "/" cfg.keyFile;
@@ -297,11 +297,12 @@ in
               assertion = lib.all (secret: validMode secret.mode) (lib.attrValues cfg.sopsSecrets);
               message = "sops secret modes must be three or four octal digits";
             }
-          ];
+          ]
+        );
 
-        environment.systemPackages = lib.mkIf (cfg.backend == "age") [ pkgs.age ];
+        environment.systemPackages = lib.mkIf cfg.enable (lib.mkIf (cfg.backend == "age") [ pkgs.age ]);
 
-        systemd.services.ojuny-secrets = lib.mkIf (cfg.backend == "age" && cfg.files != { }) {
+        systemd.services.ojuny-secrets = lib.mkIf cfg.enable (lib.mkIf (cfg.backend == "age" && cfg.files != { }) {
           description = "Decrypt age-encrypted secrets";
           wantedBy = [ "multi-user.target" ];
           before = [ "multi-user.target" ];
@@ -313,16 +314,16 @@ in
             UMask = "0077";
           };
           script = run;
-        };
+        });
 
-        systemd.targets.ojuny-secrets = lib.mkIf (cfg.backend == "age") {
+        systemd.targets.ojuny-secrets = lib.mkIf cfg.enable (lib.mkIf (cfg.backend == "age") {
           description = "Age secrets are available";
           wantedBy = [ "multi-user.target" ];
           requires = lib.optional (cfg.files != { }) "ojuny-secrets.service";
           after = lib.optional (cfg.files != { }) "ojuny-secrets.service";
-        };
+        });
 
-        sops = lib.mkIf (cfg.backend == "sops" && hasSops && cfg.sopsFile != null) {
+        sops = lib.mkIf cfg.enable (lib.mkIf (cfg.backend == "sops" && hasSops && cfg.sopsFile != null) {
           defaultSopsFile = cfg.sopsFile;
           defaultSopsFormat = cfg.sopsFormat;
           age.keyFile = cfg.keyFile;
@@ -331,7 +332,7 @@ in
             key = if secret.key != "" then secret.key else name;
             inherit (secret) owner group mode;
           }) cfg.sopsSecrets;
-        };
+        });
       };
     };
 }

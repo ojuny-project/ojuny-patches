@@ -346,226 +346,227 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
-          # @option widget = "path"; label = "Credential directory"; group = "Advanced"; hidden = true; description = "Root-only directory for generated database passwords.";
-          ojuny.patch.databases.credentialDir = "/var/lib/ojuny/databases";
+      config = {
+        # @option widget = "path"; label = "Credential directory"; group = "Advanced"; hidden = true; description = "Root-only directory for generated database passwords.";
+        ojuny.patch.databases.credentialDir = "/var/lib/ojuny/databases";
 
-          # @option widget = "text"; label = "Credential group"; group = "Advanced"; hidden = true; description = "Group that can read staged passwords in /run/ojuny-databases. Members are administrator-equivalent.";
-          ojuny.patch.databases.credentialGroup = "wheel";
+        # @option widget = "text"; label = "Credential group"; group = "Advanced"; hidden = true; description = "Group that can read staged passwords in /run/ojuny-databases. Members are administrator-equivalent.";
+        ojuny.patch.databases.credentialGroup = "wheel";
 
-          # @option widget = "switch"; label = "PostgreSQL"; group = "PostgreSQL"; visibleWhen.path = "ojuny.patch.databases.enable"; visibleWhen.equals = true; description = "Run a local PostgreSQL server with a named data volume.";
-          ojuny.patch.databases.postgres.enable = true;
+        # @option widget = "switch"; label = "PostgreSQL"; group = "PostgreSQL"; visibleWhen.path = "ojuny.patch.databases.enable"; visibleWhen.equals = true; description = "Run a local PostgreSQL server with a named data volume.";
+        ojuny.patch.databases.postgres.enable = true;
 
-          # @option widget = "spin"; label = "Port"; group = "PostgreSQL"; min = 1; max = 65535; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Loopback port published on 127.0.0.1.";
-          ojuny.patch.databases.postgres.port = 5432;
+        # @option widget = "spin"; label = "Port"; group = "PostgreSQL"; min = 1; max = 65535; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Loopback port published on 127.0.0.1.";
+        ojuny.patch.databases.postgres.port = 5432;
 
-          # @option widget = "text"; label = "User"; group = "PostgreSQL"; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Superuser and default connection user.";
-          ojuny.patch.databases.postgres.user = "ojuny";
+        # @option widget = "text"; label = "User"; group = "PostgreSQL"; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Superuser and default connection user.";
+        ojuny.patch.databases.postgres.user = "ojuny";
 
-          # @option widget = "text"; label = "Database"; group = "PostgreSQL"; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Database created on first start.";
-          ojuny.patch.databases.postgres.database = "ojuny";
+        # @option widget = "text"; label = "Database"; group = "PostgreSQL"; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Database created on first start.";
+        ojuny.patch.databases.postgres.database = "ojuny";
 
-          # @option widget = "text"; label = "Password file"; group = "PostgreSQL"; advanced = true; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Absolute path to a password file. Empty generates a random password under the credential directory.";
-          ojuny.patch.databases.postgres.passwordFile = "";
+        # @option widget = "text"; label = "Password file"; group = "PostgreSQL"; advanced = true; visibleWhen.path = "ojuny.patch.databases.postgres.enable"; visibleWhen.equals = true; description = "Absolute path to a password file. Empty generates a random password under the credential directory.";
+        ojuny.patch.databases.postgres.passwordFile = "";
 
-          # @option widget = "text"; label = "Volume"; group = "Advanced"; hidden = true; description = "Docker volume for PostgreSQL data.";
-          ojuny.patch.databases.postgres.volume = "ojuny-postgres-data";
+        # @option widget = "text"; label = "Volume"; group = "Advanced"; hidden = true; description = "Docker volume for PostgreSQL data.";
+        ojuny.patch.databases.postgres.volume = "ojuny-postgres-data";
 
-          # @option widget = "text"; label = "Image"; group = "Advanced"; hidden = true; description = "PostgreSQL container image.";
-          ojuny.patch.databases.postgres.image = "docker.io/library/postgres:17";
+        # @option widget = "text"; label = "Image"; group = "Advanced"; hidden = true; description = "PostgreSQL container image.";
+        ojuny.patch.databases.postgres.image = "docker.io/library/postgres:17";
 
-          # @option widget = "switch"; label = "MariaDB"; group = "MariaDB"; visibleWhen.path = "ojuny.patch.databases.enable"; visibleWhen.equals = true; description = "Run a local MariaDB server with a named data volume.";
-          ojuny.patch.databases.mariadb.enable = false;
+        # @option widget = "switch"; label = "MariaDB"; group = "MariaDB"; visibleWhen.path = "ojuny.patch.databases.enable"; visibleWhen.equals = true; description = "Run a local MariaDB server with a named data volume.";
+        ojuny.patch.databases.mariadb.enable = false;
 
-          # @option widget = "spin"; label = "Port"; group = "MariaDB"; min = 1; max = 65535; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Loopback port published on 127.0.0.1.";
-          ojuny.patch.databases.mariadb.port = 3306;
+        # @option widget = "spin"; label = "Port"; group = "MariaDB"; min = 1; max = 65535; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Loopback port published on 127.0.0.1.";
+        ojuny.patch.databases.mariadb.port = 3306;
 
-          # @option widget = "text"; label = "User"; group = "MariaDB"; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Application user created on first start.";
-          ojuny.patch.databases.mariadb.user = "ojuny";
+        # @option widget = "text"; label = "User"; group = "MariaDB"; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Application user created on first start.";
+        ojuny.patch.databases.mariadb.user = "ojuny";
 
-          # @option widget = "text"; label = "Database"; group = "MariaDB"; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Database created on first start.";
-          ojuny.patch.databases.mariadb.database = "ojuny";
+        # @option widget = "text"; label = "Database"; group = "MariaDB"; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Database created on first start.";
+        ojuny.patch.databases.mariadb.database = "ojuny";
 
-          # @option widget = "text"; label = "User password file"; group = "MariaDB"; advanced = true; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Absolute path to the application user password file. Empty generates one.";
-          ojuny.patch.databases.mariadb.passwordFile = "";
+        # @option widget = "text"; label = "User password file"; group = "MariaDB"; advanced = true; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Absolute path to the application user password file. Empty generates one.";
+        ojuny.patch.databases.mariadb.passwordFile = "";
 
-          # @option widget = "text"; label = "Root password file"; group = "MariaDB"; advanced = true; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Absolute path to the root password file. Empty generates one.";
-          ojuny.patch.databases.mariadb.rootPasswordFile = "";
+        # @option widget = "text"; label = "Root password file"; group = "MariaDB"; advanced = true; visibleWhen.path = "ojuny.patch.databases.mariadb.enable"; visibleWhen.equals = true; description = "Absolute path to the root password file. Empty generates one.";
+        ojuny.patch.databases.mariadb.rootPasswordFile = "";
 
-          # @option widget = "text"; label = "Volume"; group = "Advanced"; hidden = true; description = "Docker volume for MariaDB data.";
-          ojuny.patch.databases.mariadb.volume = "ojuny-mariadb-data";
+        # @option widget = "text"; label = "Volume"; group = "Advanced"; hidden = true; description = "Docker volume for MariaDB data.";
+        ojuny.patch.databases.mariadb.volume = "ojuny-mariadb-data";
 
-          # @option widget = "text"; label = "Image"; group = "Advanced"; hidden = true; description = "MariaDB container image.";
-          ojuny.patch.databases.mariadb.image = "docker.io/library/mariadb:11.4";
+        # @option widget = "text"; label = "Image"; group = "Advanced"; hidden = true; description = "MariaDB container image.";
+        ojuny.patch.databases.mariadb.image = "docker.io/library/mariadb:11.4";
 
-          # @option widget = "switch"; label = "Redis"; group = "Redis"; visibleWhen.path = "ojuny.patch.databases.enable"; visibleWhen.equals = true; description = "Run a local Redis server with a named data volume.";
-          ojuny.patch.databases.redis.enable = false;
+        # @option widget = "switch"; label = "Redis"; group = "Redis"; visibleWhen.path = "ojuny.patch.databases.enable"; visibleWhen.equals = true; description = "Run a local Redis server with a named data volume.";
+        ojuny.patch.databases.redis.enable = false;
 
-          # @option widget = "spin"; label = "Port"; group = "Redis"; min = 1; max = 65535; visibleWhen.path = "ojuny.patch.databases.redis.enable"; visibleWhen.equals = true; description = "Loopback port published on 127.0.0.1.";
-          ojuny.patch.databases.redis.port = 6379;
+        # @option widget = "spin"; label = "Port"; group = "Redis"; min = 1; max = 65535; visibleWhen.path = "ojuny.patch.databases.redis.enable"; visibleWhen.equals = true; description = "Loopback port published on 127.0.0.1.";
+        ojuny.patch.databases.redis.port = 6379;
 
-          # @option widget = "text"; label = "Password file"; group = "Redis"; advanced = true; visibleWhen.path = "ojuny.patch.databases.redis.enable"; visibleWhen.equals = true; description = "Absolute path to the Redis password file. Empty generates one.";
-          ojuny.patch.databases.redis.passwordFile = "";
+        # @option widget = "text"; label = "Password file"; group = "Redis"; advanced = true; visibleWhen.path = "ojuny.patch.databases.redis.enable"; visibleWhen.equals = true; description = "Absolute path to the Redis password file. Empty generates one.";
+        ojuny.patch.databases.redis.passwordFile = "";
 
-          # @option widget = "text"; label = "Volume"; group = "Advanced"; hidden = true; description = "Docker volume for Redis data.";
-          ojuny.patch.databases.redis.volume = "ojuny-redis-data";
+        # @option widget = "text"; label = "Volume"; group = "Advanced"; hidden = true; description = "Docker volume for Redis data.";
+        ojuny.patch.databases.redis.volume = "ojuny-redis-data";
 
-          # @option widget = "text"; label = "Image"; group = "Advanced"; hidden = true; description = "Redis container image.";
-          ojuny.patch.databases.redis.image = "docker.io/library/redis:7-alpine";
+        # @option widget = "text"; label = "Image"; group = "Advanced"; hidden = true; description = "Redis container image.";
+        ojuny.patch.databases.redis.image = "docker.io/library/redis:7-alpine";
 
-          assertions = [
-            {
-              assertion = enabledEngines == [ ] || config.virtualisation.docker.enable;
-              message = "patch-databases needs virtualisation.docker.enable, but it was explicitly disabled";
-            }
-            {
-              assertion = enabledEngines == [ ] || config.virtualisation.oci-containers.backend == "docker";
-              message = "patch-databases supports only the docker oci-containers backend";
-            }
-            {
-              assertion =
-                lib.hasPrefix "/" cfg.credentialDir
-                && cfg.credentialDir != "/"
-                && !lib.hasPrefix "/nix/store/" cfg.credentialDir;
-              message = "ojuny.patch.databases.credentialDir must be an absolute path outside / and the Nix store";
-            }
-            {
-              assertion = validPasswordPath cfg.postgres.passwordFile;
-              message = "ojuny.patch.databases.postgres.passwordFile must be empty or an absolute path outside the Nix store";
-            }
-            {
-              assertion = validPasswordPath cfg.mariadb.passwordFile;
-              message = "ojuny.patch.databases.mariadb.passwordFile must be empty or an absolute path outside the Nix store";
-            }
-            {
-              assertion = validPasswordPath cfg.mariadb.rootPasswordFile;
-              message = "ojuny.patch.databases.mariadb.rootPasswordFile must be empty or an absolute path outside the Nix store";
-            }
-            {
-              assertion = validPasswordPath cfg.redis.passwordFile;
-              message = "ojuny.patch.databases.redis.passwordFile must be empty or an absolute path outside the Nix store";
-            }
-            {
-              assertion = !cfg.postgres.enable || validVolume cfg.postgres.volume;
-              message = "ojuny.patch.databases.postgres.volume is not a valid Docker volume name";
-            }
-            {
-              assertion = !cfg.mariadb.enable || validVolume cfg.mariadb.volume;
-              message = "ojuny.patch.databases.mariadb.volume is not a valid Docker volume name";
-            }
-            {
-              assertion = !cfg.redis.enable || validVolume cfg.redis.volume;
-              message = "ojuny.patch.databases.redis.volume is not a valid Docker volume name";
-            }
-            {
-              assertion = !cfg.postgres.enable || (cfg.postgres.user != "" && cfg.postgres.database != "");
-              message = "ojuny.patch.databases.postgres.user and database must not be empty";
-            }
-            {
-              assertion = !cfg.mariadb.enable || (cfg.mariadb.user != "" && cfg.mariadb.database != "");
-              message = "ojuny.patch.databases.mariadb.user and database must not be empty";
-            }
-          ];
+        assertions = lib.mkIf cfg.enable [
+          {
+            assertion = enabledEngines == [ ] || config.virtualisation.docker.enable;
+            message = "patch-databases needs virtualisation.docker.enable, but it was explicitly disabled";
+          }
+          {
+            assertion = enabledEngines == [ ] || config.virtualisation.oci-containers.backend == "docker";
+            message = "patch-databases supports only the docker oci-containers backend";
+          }
+          {
+            assertion =
+              lib.hasPrefix "/" cfg.credentialDir
+              && cfg.credentialDir != "/"
+              && !lib.hasPrefix "/nix/store/" cfg.credentialDir;
+            message = "ojuny.patch.databases.credentialDir must be an absolute path outside / and the Nix store";
+          }
+          {
+            assertion = validPasswordPath cfg.postgres.passwordFile;
+            message = "ojuny.patch.databases.postgres.passwordFile must be empty or an absolute path outside the Nix store";
+          }
+          {
+            assertion = validPasswordPath cfg.mariadb.passwordFile;
+            message = "ojuny.patch.databases.mariadb.passwordFile must be empty or an absolute path outside the Nix store";
+          }
+          {
+            assertion = validPasswordPath cfg.mariadb.rootPasswordFile;
+            message = "ojuny.patch.databases.mariadb.rootPasswordFile must be empty or an absolute path outside the Nix store";
+          }
+          {
+            assertion = validPasswordPath cfg.redis.passwordFile;
+            message = "ojuny.patch.databases.redis.passwordFile must be empty or an absolute path outside the Nix store";
+          }
+          {
+            assertion = !cfg.postgres.enable || validVolume cfg.postgres.volume;
+            message = "ojuny.patch.databases.postgres.volume is not a valid Docker volume name";
+          }
+          {
+            assertion = !cfg.mariadb.enable || validVolume cfg.mariadb.volume;
+            message = "ojuny.patch.databases.mariadb.volume is not a valid Docker volume name";
+          }
+          {
+            assertion = !cfg.redis.enable || validVolume cfg.redis.volume;
+            message = "ojuny.patch.databases.redis.volume is not a valid Docker volume name";
+          }
+          {
+            assertion = !cfg.postgres.enable || (cfg.postgres.user != "" && cfg.postgres.database != "");
+            message = "ojuny.patch.databases.postgres.user and database must not be empty";
+          }
+          {
+            assertion = !cfg.mariadb.enable || (cfg.mariadb.user != "" && cfg.mariadb.database != "");
+            message = "ojuny.patch.databases.mariadb.user and database must not be empty";
+          }
+        ];
 
-          virtualisation.docker.enable = lib.mkIf (enabledEngines != [ ]) (lib.mkDefault true);
-          virtualisation.docker.enableOnBoot = lib.mkIf (enabledEngines != [ ]) (lib.mkDefault true);
-          virtualisation.oci-containers.backend = lib.mkDefault "docker";
+        virtualisation.docker.enable = lib.mkIf cfg.enable (lib.mkIf (enabledEngines != [ ]) (lib.mkDefault true));
+        virtualisation.docker.enableOnBoot = lib.mkIf cfg.enable (lib.mkIf (enabledEngines != [ ]) (lib.mkDefault true));
+        virtualisation.oci-containers.backend = lib.mkIf cfg.enable (lib.mkDefault "docker");
 
-          virtualisation.oci-containers.containers = lib.mkMerge [
-            (lib.mkIf cfg.postgres.enable {
-              "ojuny-postgres" = {
-                image = cfg.postgres.image;
-                ports = [ "127.0.0.1:${toString cfg.postgres.port}:5432" ];
-                volumes = [
-                  "${cfg.postgres.volume}:/var/lib/postgresql/data"
-                  "${runtimeDir}/postgres/password:/run/secrets/postgres-password:ro"
-                ];
-                environment = {
-                  POSTGRES_USER = cfg.postgres.user;
-                  POSTGRES_DB = cfg.postgres.database;
-                  POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
-                };
-                autoStart = true;
+        virtualisation.oci-containers.containers = lib.mkIf cfg.enable (lib.mkMerge [
+          (lib.mkIf cfg.postgres.enable {
+            "ojuny-postgres" = {
+              image = cfg.postgres.image;
+              ports = [ "127.0.0.1:${toString cfg.postgres.port}:5432" ];
+              volumes = [
+                "${cfg.postgres.volume}:/var/lib/postgresql/data"
+                "${runtimeDir}/postgres/password:/run/secrets/postgres-password:ro"
+              ];
+              environment = {
+                POSTGRES_USER = cfg.postgres.user;
+                POSTGRES_DB = cfg.postgres.database;
+                POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
               };
-            })
+              autoStart = true;
+            };
+          })
 
-            (lib.mkIf cfg.mariadb.enable {
-              "ojuny-mariadb" = {
-                image = cfg.mariadb.image;
-                ports = [ "127.0.0.1:${toString cfg.mariadb.port}:3306" ];
-                volumes = [
-                  "${cfg.mariadb.volume}:/var/lib/mysql"
-                  "${runtimeDir}/mariadb/password:/run/secrets/mariadb-password:ro"
-                  "${runtimeDir}/mariadb/root-password:/run/secrets/mariadb-root-password:ro"
-                ];
-                environment = {
-                  MARIADB_DATABASE = cfg.mariadb.database;
-                  MARIADB_USER = cfg.mariadb.user;
-                  MARIADB_PASSWORD_FILE = "/run/secrets/mariadb-password";
-                  MARIADB_ROOT_PASSWORD_FILE = "/run/secrets/mariadb-root-password";
-                };
-                autoStart = true;
+          (lib.mkIf cfg.mariadb.enable {
+            "ojuny-mariadb" = {
+              image = cfg.mariadb.image;
+              ports = [ "127.0.0.1:${toString cfg.mariadb.port}:3306" ];
+              volumes = [
+                "${cfg.mariadb.volume}:/var/lib/mysql"
+                "${runtimeDir}/mariadb/password:/run/secrets/mariadb-password:ro"
+                "${runtimeDir}/mariadb/root-password:/run/secrets/mariadb-root-password:ro"
+              ];
+              environment = {
+                MARIADB_DATABASE = cfg.mariadb.database;
+                MARIADB_USER = cfg.mariadb.user;
+                MARIADB_PASSWORD_FILE = "/run/secrets/mariadb-password";
+                MARIADB_ROOT_PASSWORD_FILE = "/run/secrets/mariadb-root-password";
               };
-            })
+              autoStart = true;
+            };
+          })
 
-            (lib.mkIf cfg.redis.enable {
-              "ojuny-redis" = {
-                image = cfg.redis.image;
-                ports = [ "127.0.0.1:${toString cfg.redis.port}:6379" ];
-                volumes = [
-                  "${cfg.redis.volume}:/data"
-                  "${runtimeDir}/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro"
-                ];
-                cmd = [
-                  "redis-server"
-                  "/usr/local/etc/redis/redis.conf"
-                ];
-                autoStart = true;
+          (lib.mkIf cfg.redis.enable {
+            "ojuny-redis" = {
+              image = cfg.redis.image;
+              ports = [ "127.0.0.1:${toString cfg.redis.port}:6379" ];
+              volumes = [
+                "${cfg.redis.volume}:/data"
+                "${runtimeDir}/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro"
+              ];
+              cmd = [
+                "redis-server"
+                "/usr/local/etc/redis/redis.conf"
+              ];
+              autoStart = true;
+            };
+          })
+        ]);
+
+        environment.systemPackages = lib.mkIf cfg.enable (
+          lib.optional cfg.postgres.enable pgPreset
+          ++ lib.optional cfg.postgres.enable pkgs.postgresql
+          ++ lib.optional cfg.mariadb.enable mariadbPreset
+          ++ lib.optional cfg.mariadb.enable pkgs.mariadb
+          ++ lib.optional cfg.redis.enable redisPreset
+          ++ lib.optional cfg.redis.enable pkgs.redis
+          ++ lib.optional (enabledEngines != [ ]) passwordPreset
+        );
+
+        systemd.services = lib.mkIf cfg.enable (lib.mkMerge [
+          (lib.mkIf (enabledEngines != [ ]) {
+            ojuny-databases-credentials = {
+              description = "Stage local database credentials";
+              wantedBy = [ "multi-user.target" ];
+              before = map unitName enabledEngines;
+              after = [ "local-fs.target" ];
+              unitConfig.RequiresMountsFor = [
+                cfg.credentialDir
+              ]
+              ++ lib.optional (cfg.postgres.passwordFile != "") cfg.postgres.passwordFile
+              ++ lib.optional (cfg.mariadb.passwordFile != "") cfg.mariadb.passwordFile
+              ++ lib.optional (cfg.mariadb.rootPasswordFile != "") cfg.mariadb.rootPasswordFile
+              ++ lib.optional (cfg.redis.passwordFile != "") cfg.redis.passwordFile;
+              serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                UMask = "0077";
               };
-            })
-          ];
+              script = credentialScript;
+            };
+          })
 
-          environment.systemPackages =
-            lib.optional cfg.postgres.enable pgPreset
-            ++ lib.optional cfg.postgres.enable pkgs.postgresql
-            ++ lib.optional cfg.mariadb.enable mariadbPreset
-            ++ lib.optional cfg.mariadb.enable pkgs.mariadb
-            ++ lib.optional cfg.redis.enable redisPreset
-            ++ lib.optional cfg.redis.enable pkgs.redis
-            ++ lib.optional (enabledEngines != [ ]) passwordPreset;
-
-          systemd.services = lib.mkMerge [
-            (lib.mkIf (enabledEngines != [ ]) {
-              ojuny-databases-credentials = {
-                description = "Stage local database credentials";
-                wantedBy = [ "multi-user.target" ];
-                before = map unitName enabledEngines;
-                after = [ "local-fs.target" ];
-                unitConfig.RequiresMountsFor = [
-                  cfg.credentialDir
-                ]
-                ++ lib.optional (cfg.postgres.passwordFile != "") cfg.postgres.passwordFile
-                ++ lib.optional (cfg.mariadb.passwordFile != "") cfg.mariadb.passwordFile
-                ++ lib.optional (cfg.mariadb.rootPasswordFile != "") cfg.mariadb.rootPasswordFile
-                ++ lib.optional (cfg.redis.passwordFile != "") cfg.redis.passwordFile;
-                serviceConfig = {
-                  Type = "oneshot";
-                  RemainAfterExit = true;
-                  UMask = "0077";
-                };
-                script = credentialScript;
+          (lib.mkMerge (
+            map (engine: {
+              "${unitName engine}" = {
+                requires = [ "ojuny-databases-credentials.service" ];
+                after = [ "ojuny-databases-credentials.service" ];
               };
-            })
-
-            (lib.mkMerge (
-              map (engine: {
-                "${unitName engine}" = {
-                  requires = [ "ojuny-databases-credentials.service" ];
-                  after = [ "ojuny-databases-credentials.service" ];
-                };
-              }) enabledEngines
-            ))
-          ];
+            }) enabledEngines
+          ))
+        ]);
       };
     };
 }

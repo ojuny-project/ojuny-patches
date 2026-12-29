@@ -49,14 +49,14 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "switch"; label = "Docker compatibility"; group = "Distrobox"; visibleWhen.path = "ojuny.patch.distrobox.enable"; visibleWhen.equals = true; description = "Provide a Docker-compatible Podman socket.";
         ojuny.patch.distrobox.dockerCompat = true;
 
-        virtualisation.podman.enable = true;
-        virtualisation.podman.dockerCompat = cfg.dockerCompat;
+        virtualisation.podman.enable = lib.mkIf cfg.enable true;
+        virtualisation.podman.dockerCompat = lib.mkIf cfg.enable cfg.dockerCompat;
 
-        environment.systemPackages = [ pkgs.distrobox ];
+        environment.systemPackages = lib.mkIf cfg.enable [ pkgs.distrobox ];
       };
     };
 

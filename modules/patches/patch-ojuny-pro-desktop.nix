@@ -14,7 +14,11 @@
 let
   hasProDesktop = inputs ? ojuny-pro-desktop;
   proDesktopModule =
-    if hasProDesktop then inputs.ojuny-pro-desktop.nixosModules.default else { };
+    if !hasProDesktop then
+      { }
+    else
+      (inputs.ojuny-pro-desktop.nixosModules.ojuny-pro-desktop-base
+        or inputs.ojuny-pro-desktop.nixosModules.default);
 in
 {
   flake.modules.nixos.patch-ojuny-pro-desktop =
@@ -24,10 +28,7 @@ in
         ojuny.patch.ojuny-pro-desktop.enable = lib.mkEnableOption "the Ojuny Pro GNOME desktop";
       };
 
-      imports = [
-        self.modules.nixos.ojuny-pro-desktop-backend
-        self.modules.nixos.ojuny-pro-desktop-apply
-      ];
+      imports = [ self.modules.nixos.ojuny-pro-desktop-backend ];
 
       config = {
         # @option widget = "switch"; label = "Ojuny Pro Desktop"; group = "Patches"; description = "Install the GNOME Ojuny Pro desktop next to the normal Ojuny session. Keeps the existing display manager and default session.";
@@ -39,6 +40,8 @@ in
     { config, lib, ... }:
     let
       cfg = config.ojuny.patch.ojuny-pro-desktop;
+      enabled = cfg.enable && (config.ojuny.patches or true);
+      active = enabled && hasProDesktop;
     in
     {
       imports = [ proDesktopModule ];
@@ -73,7 +76,7 @@ in
           stylix = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Enable Stylix theming for the Ojuny Pro session.";
+            description = "Enable Stylix theming for the Ojuny Pro session with override priority over host Stylix settings.";
           };
         };
       };
@@ -85,27 +88,17 @@ in
         # @option widget = "dropdown"; label = "Wallpaper"; group = "Desktop"; choices = [ "default" "floyd" "stripes" "waves" "abstract" "retro" "logo" "city" ]; visibleWhen.path = "ojuny.patch.ojuny-pro-desktop.enable"; visibleWhen.equals = true; description = "Bundled wallpaper preset for the Ojuny Pro session. Recolored with the active theme palette.";
         ojuny.patch.ojuny-pro-desktop.wallpaper = "default";
 
-        # @option widget = "switch"; label = "Stylix theming"; group = "Desktop"; visibleWhen.path = "ojuny.patch.ojuny-pro-desktop.enable"; visibleWhen.equals = true; description = "Enable Stylix theming for the Ojuny Pro session. The existing host scheme and image take priority over the Pro defaults.";
+        # @option widget = "switch"; label = "Stylix theming"; group = "Desktop"; visibleWhen.path = "ojuny.patch.ojuny-pro-desktop.enable"; visibleWhen.equals = true; description = "Enable Stylix theming for the Ojuny Pro session. When enabled, the Pro palette, wallpaper and polarity override host Stylix settings.";
         ojuny.patch.ojuny-pro-desktop.stylix = true;
 
-        assertions = lib.optionals (cfg.enable && (config.ojuny.patches or true)) [
+        assertions = lib.optionals enabled [
           {
             assertion = hasProDesktop;
             message = "patch-ojuny-pro-desktop: requires inputs.ojuny-pro-desktop. Add github:ojuny-project/ojuny-pro-desktop to the host flake.";
           }
         ];
-      };
-    };
 
-  flake.modules.nixos.ojuny-pro-desktop-apply =
-    { config, lib, ... }:
-    let
-      cfg = config.ojuny.patch.ojuny-pro-desktop;
-      active = cfg.enable && (config.ojuny.patches or true) && hasProDesktop;
-    in
-    {
-      config = lib.mkIf active {
-        desktop.ojuny.pro = {
+        desktop.ojuny.pro = lib.mkIf active {
           enable = true;
           preset = cfg.preset;
           wallpaper.preset = cfg.wallpaper;
@@ -113,7 +106,7 @@ in
           gdm.enable = false;
         };
 
-        services.displayManager.defaultSession = lib.mkForce "ojuny";
+        services.displayManager.defaultSession = lib.mkIf active (lib.mkForce "ojuny");
       };
     };
 }

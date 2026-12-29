@@ -226,8 +226,7 @@
       };
       };
 
-      config = lib.mkIf config.ojuny.patch.remoteDesktop.enable (
-        {
+      config = {
         # @option widget = "switch"; label = "Session indicator"; group = "Session indicator"; groupOrder = 50; order = 10; visibleWhen.path = "ojuny.patch.remoteDesktop.enable"; visibleWhen.equals = true; description = "Show remote and capture activity in the bar. VNC and RDP appear only while a server is listening.";
         ojuny.patch.remoteDesktop.indicator.enable = true;
 
@@ -285,7 +284,7 @@
         # @option widget = "switch"; label = "TeamViewer"; group = "Optional proprietary"; groupOrder = 40; order = 20; description = "Unfree TeamViewer client. The teamviewerd daemon is not managed by NixOS and needs manual setup."; visibleWhen.path = "ojuny.patch.remoteDesktop.enable"; visibleWhen.equals = true;
         ojuny.apps.remoteDesktop.teamviewer = false;
 
-        assertions = [
+        assertions = lib.mkIf config.ojuny.patch.remoteDesktop.enable [
           {
             assertion =
               !(watchActive && indicator.vnc) || (indicator.vncPort >= 1000 && indicator.vncPort <= 9999);
@@ -303,31 +302,38 @@
           }
         ];
 
-        environment.systemPackages = lib.mkIf cfg.enable (
-          lib.optionals apps.rustdesk [ pkgs.rustdesk ]
-          ++ lib.optionals apps.waypipe [ pkgs.waypipe ]
-          ++ lib.optionals apps.wayvnc [ pkgs.wayvnc ]
-          ++ lib.optionals (apps.vncViewer == "tigervnc") [ pkgs.tigervnc ]
-          ++ lib.optionals (apps.vncViewer == "remmina") [ pkgs.remmina ]
-          ++ lib.optionals apps.anydesk [ pkgs.anydesk ]
-          ++ lib.optionals apps.teamviewer [ pkgs.teamviewer ]
+        environment.systemPackages = lib.mkIf config.ojuny.patch.remoteDesktop.enable (
+          lib.mkIf cfg.enable (
+            lib.optionals apps.rustdesk [ pkgs.rustdesk ]
+            ++ lib.optionals apps.waypipe [ pkgs.waypipe ]
+            ++ lib.optionals apps.wayvnc [ pkgs.wayvnc ]
+            ++ lib.optionals (apps.vncViewer == "tigervnc") [ pkgs.tigervnc ]
+            ++ lib.optionals (apps.vncViewer == "remmina") [ pkgs.remmina ]
+            ++ lib.optionals apps.anydesk [ pkgs.anydesk ]
+            ++ lib.optionals apps.teamviewer [ pkgs.teamviewer ]
+          )
         );
-        }
-        // lib.optionalAttrs hasPlugins {
-          desktop.ojuny.dux.plugins.localServices.settings = lib.mkIf (
-            watchActive && portWatches != [ ]
-          ) (lib.mkForce localServicesSettings);
 
-          desktop.ojuny.dux.plugins.screenCaptureToolbar.settings = lib.mkIf (
-            watchActive && indicator.recording
-          ) (lib.mkForce screenCaptureSettings);
-        }
-        // lib.optionalAttrs hasBars {
-          desktop.ojuny.dux.barConfigs = lib.mkIf (watchActive && privacyBarEntry != { }) {
-            default.rightWidgets = privacyBarEntry;
-            custom.rightWidgets = privacyBarEntry;
-          };
-        }
-      );
+        desktop.ojuny.dux.plugins.localServices.settings = lib.mkIf hasPlugins (
+          lib.mkIf config.ojuny.patch.remoteDesktop.enable (
+            lib.mkIf (watchActive && portWatches != [ ]) (lib.mkForce localServicesSettings)
+          )
+        );
+
+        desktop.ojuny.dux.plugins.screenCaptureToolbar.settings = lib.mkIf hasPlugins (
+          lib.mkIf config.ojuny.patch.remoteDesktop.enable (
+            lib.mkIf (watchActive && indicator.recording) (lib.mkForce screenCaptureSettings)
+          )
+        );
+
+        desktop.ojuny.dux.barConfigs = lib.mkIf hasBars (
+          lib.mkIf config.ojuny.patch.remoteDesktop.enable (
+            lib.mkIf (watchActive && privacyBarEntry != { }) {
+              default.rightWidgets = privacyBarEntry;
+              custom.rightWidgets = privacyBarEntry;
+            }
+          )
+        );
+      };
     };
 }

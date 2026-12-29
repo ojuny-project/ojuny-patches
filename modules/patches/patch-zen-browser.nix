@@ -70,36 +70,36 @@ in
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "switch"; label = "Default browser"; group = "Zen Browser"; visibleWhen.path = "ojuny.patch.zen-browser.enable"; visibleWhen.equals = true; description = "Register Zen for web, PDF, and mail links.";
         ojuny.patch.zen-browser.defaultBrowser = true;
 
         # @option widget = "switch"; label = "Browser keybind"; group = "Zen Browser"; visibleWhen.path = "ojuny.patch.zen-browser.enable"; visibleWhen.equals = true; description = "Force the Mango browser keybind to Zen even when Zen is not the registered default.";
         ojuny.patch.zen-browser.browserBind = true;
 
-        assertions = [
+        assertions = lib.mkIf cfg.enable [
           {
             assertion = hasZen;
             message = "ojuny.patch.zen-browser requires inputs.zen-browser. Add github:youwen5/zen-browser-flake to the host flake.";
           }
         ];
 
-        environment.systemPackages = lib.optional hasZen zenPackage;
+        environment.systemPackages = lib.mkIf cfg.enable (lib.optional hasZen zenPackage);
 
-        desktop.ojuny.defaultApps = lib.optional hasZen zenPackage;
+        desktop.ojuny.defaultApps = lib.mkIf cfg.enable (lib.optional hasZen zenPackage);
 
         ojuny.browser.command =
-          lib.mkIf (cfg.browserBind || cfg.defaultBrowser) (lib.mkForce "zen --new-window");
+          lib.mkIf cfg.enable (lib.mkIf (cfg.browserBind || cfg.defaultBrowser) (lib.mkForce "zen --new-window"));
 
-        xdg.mime.enable = lib.mkDefault true;
+        xdg.mime.enable = lib.mkIf cfg.enable (lib.mkDefault true);
 
-        xdg.mime.defaultApplications = lib.mkIf cfg.defaultBrowser (
+        xdg.mime.defaultApplications = lib.mkIf cfg.enable (lib.mkIf cfg.defaultBrowser (
           lib.mapAttrs (_: desktop: lib.mkForce desktop) browserAssociations
-        );
+        ));
 
-        xdg.mime.addedAssociations = lib.mkIf cfg.defaultBrowser (
+        xdg.mime.addedAssociations = lib.mkIf cfg.enable (lib.mkIf cfg.defaultBrowser (
           lib.mapAttrs (_: desktop: lib.mkForce [ desktop ]) browserAssociations
-        );
+        ));
       };
     };
 }

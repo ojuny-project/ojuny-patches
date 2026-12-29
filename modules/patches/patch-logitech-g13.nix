@@ -2022,27 +2022,28 @@ in
               )
             )
           );
-      } // lib.recursiveUpdate
-        (lib.optionalAttrs (active && config ? desktop.ojuny.mango.source) {
-          desktop.ojuny.mango.source = lib.mkAfter [ mangoBindsFile ];
-        })
-        (lib.optionalAttrs (active && config ? desktop.ojuny.dankMenu) {
-          desktop.ojuny.dankMenu.extraEntries = {
-            "trigger.ojuny-g13" = {
-              icon = "input-gaming";
-              label = "Logitech G13";
-              aliases = [
-                "g13"
-                "logitech"
-              ];
-            };
-            "trigger.ojuny-g13.binds" = {
-              icon = "preferences-desktop-keyboard";
-              label = "Show G13 keybinds";
-              action = "dms ipc call keybinds open g13";
-            };
+        desktop.ojuny.mango.source = lib.mkIf (
+          active && config ? desktop.ojuny.mango.source
+        ) (lib.mkAfter [ mangoBindsFile ]);
+
+        desktop.ojuny.dankMenu.extraEntries = lib.mkIf (
+          active && config ? desktop.ojuny.dankMenu
+        ) {
+          "trigger.ojuny-g13" = {
+            icon = "input-gaming";
+            label = "Logitech G13";
+            aliases = [
+              "g13"
+              "logitech"
+            ];
           };
-        });
+          "trigger.ojuny-g13.binds" = {
+            icon = "preferences-desktop-keyboard";
+            label = "Show G13 keybinds";
+            action = "dms ipc call keybinds open g13";
+          };
+        };
+      };
     };
 
   flake.modules.homeManager.logitech-g13-backend =

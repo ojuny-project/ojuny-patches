@@ -93,8 +93,9 @@ is the camelCase form of `<name>`; for example `my-patch` uses `myPatch`.
   `config = { ... };` section for option assignments, `@option` annotations and
   gated install logic.
 - Do not put non-enable option declarations, assignments or annotations in the
-  wrapper. Put annotated assignments in backend `config`; they must not sit
-  inside `lib.mkMerge`, a list literal, `map`, `forEach`, or
+  wrapper. Put annotated assignments in the backend's plain `config = { ... };`
+  set and do not merge that set with `//`; annotated assignments must not sit
+  inside a `lib.mkIf` body, `lib.mkMerge`, a list literal, `map`, `forEach`, or
   `lib.optionalAttrs`.
 
 ## Publishing a patch

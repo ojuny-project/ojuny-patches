@@ -49,11 +49,13 @@ CLOSE = {value: key for key, value in OPEN.items()}
 
 
 def comment_lines(text: str):
-    """Yield (line_number, text, bracket_stack) for every comment."""
+    """Yield (line_number, text, bracket_stack, inside_mkif) for every comment."""
     index = 0
     line = 1
     length = len(text)
     stack: list[str] = []
+    brace_conditionals: list[bool] = []
+    pending_mkif = False
 
     while index < length:
         char = text[index]
@@ -65,7 +67,7 @@ def comment_lines(text: str):
             if index == -1:
                 index = length
             body = text[start:index]
-            yield start_line, body, tuple(stack)
+            yield start_line, body, tuple(stack), any(brace_conditionals)
             continue
 
         if text.startswith("/*", index):
@@ -85,7 +87,7 @@ def comment_lines(text: str):
                         line += 1
                     index += 1
             body = text[start : index - 2]
-            yield start_line, body, tuple(stack)
+            yield start_line, body, tuple(stack), any(brace_conditionals)
             continue
 
         if text.startswith("''", index):
@@ -116,16 +118,37 @@ def comment_lines(text: str):
                 index += 1
             continue
 
+        if (
+            text.startswith("lib.mkIf", index)
+            and (index == 0 or not re.match(r"[A-Za-z0-9_]", text[index - 1]))
+            and (
+                index + len("lib.mkIf") >= length
+                or not re.match(r"[A-Za-z0-9_']", text[index + len("lib.mkIf")])
+            )
+        ):
+            pending_mkif = True
+            index += len("lib.mkIf")
+            continue
+
         if char in OPEN:
+            if char == "{":
+                brace_conditionals.append(pending_mkif)
+                pending_mkif = False
             stack.append(char)
             index += 1
             continue
 
         if char in CLOSE:
+            if char == "}" and brace_conditionals:
+                brace_conditionals.pop()
+                pending_mkif = False
             if stack and stack[-1] == CLOSE[char]:
                 stack.pop()
             index += 1
             continue
+
+        if char == ";":
+            pending_mkif = False
 
         if char == "\n":
             line += 1
@@ -133,11 +156,43 @@ def comment_lines(text: str):
 
 
 def annotations_in_lists(text: str):
-    for line, body, stack in comment_lines(text):
+    for line, body, stack, _inside_mkif in comment_lines(text):
         for raw in body.splitlines():
             stripped = raw.strip()
             if stripped.startswith("@option") and "[" in stack:
                 yield line
+
+
+def annotations_in_conditionals(text: str):
+    for line, body, _stack, inside_mkif in comment_lines(text):
+        if not inside_mkif:
+            continue
+        for raw in body.splitlines():
+            if raw.strip().startswith("@option"):
+                yield line
+
+
+def config_merge_violations(text: str):
+    lines = text.splitlines()
+    start = None
+    indent = ""
+    has_option = False
+    for index, line in enumerate(lines):
+        if start is None:
+            match = re.match(r"^(\s*)config\s*=\s*\{\s*$", line)
+            if match:
+                start = index + 1
+                indent = match.group(1)
+                has_option = False
+            continue
+        if "@option" in line:
+            has_option = True
+        if re.match(rf"^{re.escape(indent)}\}}\s*//", line):
+            if has_option:
+                yield start
+            start = None
+        elif re.match(rf"^{re.escape(indent)}\}}\s*;", line):
+            start = None
 
 
 def main(argv: list[str]) -> int:
@@ -152,6 +207,12 @@ def main(argv: list[str]) -> int:
         text = path.read_text(encoding="utf-8")
         for line in annotations_in_lists(text):
             print(f"{path}:{line}: @option inside a list literal")
+            violations += 1
+        for line in annotations_in_conditionals(text):
+            print(f"{path}:{line}: @option inside a lib.mkIf conditional body")
+            violations += 1
+        for line in config_merge_violations(text):
+            print(f"{path}:{line}: @option inside a config set merged with //")
             violations += 1
         for line in wrapper_violations(text):
             print(f"{path}:{line}: annotated option value starts with a wrapper or expression; keep a bare attr")

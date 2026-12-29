@@ -613,7 +613,7 @@
         };
       };
 
-      config = lib.mkIf (patchesEnabled && cfg.enable) {
+      config = {
           # @option widget = "raw"; label = "Pre-rebuild hooks"; group = "Events"; groupOrder = 20; order = 10; rows = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "Attrset of hooks run by ojuny-rebuild before nixos-rebuild. Shape: name = { order = 100; command = [ ... ]; as = \"root\"; user = null; timeoutSeconds = 30; retries = 0; retryDelaySeconds = 5; onFailure = \"abort\"; environment = { }; };";
           ojuny.patch.hooks.events.preRebuild = { };
 
@@ -635,13 +635,14 @@
           # @option widget = "switch"; label = "Mark degraded generation"; group = "Rollback"; groupOrder = 40; order = 10; visibleWhen.path = "ojuny.patch.hooks.enable"; visibleWhen.equals = true; description = "When an aborting post-update hook fails, record the previous generation and exit 2 instead of silently accepting the update.";
           ojuny.patch.hooks.rollback.markDegraded = true;
 
-          assertions = hookAssertions;
+          assertions = lib.mkIf (patchesEnabled && cfg.enable) hookAssertions;
 
-          warnings =
+          warnings = lib.mkIf (patchesEnabled && cfg.enable) (
             lib.optional (cfg.events.preRebuild != { } || cfg.events.postUpdate != { })
-              "ojuny.patch.hooks: preRebuild and postUpdate hooks only run when every rebuild surface calls ojuny-rebuild. Direct nixos-rebuild calls bypass them.";
+              "ojuny.patch.hooks: preRebuild and postUpdate hooks only run when every rebuild surface calls ojuny-rebuild. Direct nixos-rebuild calls bypass them."
+          );
 
-          environment.systemPackages = [
+          environment.systemPackages = lib.mkIf (patchesEnabled && cfg.enable) [
             dispatcher
             status
             clean
@@ -649,13 +650,13 @@
             rebuild
           ];
 
-          systemd.tmpfiles.rules = [
+          systemd.tmpfiles.rules = lib.mkIf (patchesEnabled && cfg.enable) [
             "d ${cfg.logging.directory} 0750 root root -"
             "d /var/lib/ojuny/hooks 0755 root root -"
             "d /var/lib/ojuny/hooks/status 0755 root root -"
           ];
 
-          systemd.services =
+          systemd.services = lib.mkIf (patchesEnabled && cfg.enable) (
             hookUnits
             // lib.optionalAttrs (sortedHooks "postBoot" != [ ]) {
               ojuny-hooks-postboot = {
@@ -701,9 +702,10 @@
                 serviceConfig.Type = "oneshot";
                 serviceConfig.ExecStart = "${clean}/bin/ojuny-hooks-clean";
               };
-            };
+            }
+          );
 
-          systemd.timers.ojuny-hooks-prune = {
+          systemd.timers.ojuny-hooks-prune = lib.mkIf (patchesEnabled && cfg.enable) {
             wantedBy = [ "timers.target" ];
             timerConfig = {
               OnCalendar = "daily";

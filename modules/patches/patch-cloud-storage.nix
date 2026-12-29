@@ -124,40 +124,40 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
-          # @option widget = "dropdown"; label = "Provider"; group = "Cloud storage"; choices = [ "nextcloud" "owncloud" "opencloud" "seafile" ]; description = "FOSS cloud provider and desktop client."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
-          ojuny.patch.cloud-storage.provider = "nextcloud";
+      config = {
+        # @option widget = "dropdown"; label = "Provider"; group = "Cloud storage"; choices = [ "nextcloud" "owncloud" "opencloud" "seafile" ]; description = "FOSS cloud provider and desktop client."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
+        ojuny.patch.cloud-storage.provider = "nextcloud";
 
-          # @option widget = "switch"; label = "GNOME Keyring"; group = "System integration"; description = "Store client credentials in GNOME Keyring through the Secret Service API."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
-          ojuny.patch.cloud-storage.keyring = true;
+        # @option widget = "switch"; label = "GNOME Keyring"; group = "System integration"; description = "Store client credentials in GNOME Keyring through the Secret Service API."; visibleWhen.path = "ojuny.patch.cloud-storage.enable"; visibleWhen.equals = true;
+        ojuny.patch.cloud-storage.keyring = true;
 
-          # @option widget = "switch"; label = "Start in background"; group = "Nextcloud"; description = "Start the Nextcloud client without opening the main window."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
-          ojuny.patch.cloud-storage.nextcloud.startInBackground = true;
+        # @option widget = "switch"; label = "Start in background"; group = "Nextcloud"; description = "Start the Nextcloud client without opening the main window."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
+        ojuny.patch.cloud-storage.nextcloud.startInBackground = true;
 
-          # @option widget = "text"; label = "Server URL"; group = "Nextcloud"; description = "Optional URL to prefill the next account setup. Passed as --overrideserverurl. Never a password."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
-          ojuny.patch.cloud-storage.nextcloud.serverUrl = "";
+        # @option widget = "text"; label = "Server URL"; group = "Nextcloud"; description = "Optional URL to prefill the next account setup. Passed as --overrideserverurl. Never a password."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
+        ojuny.patch.cloud-storage.nextcloud.serverUrl = "";
 
-          # @option widget = "text"; label = "Local folder"; group = "Nextcloud"; description = "Optional local folder to prefill the next account setup. Passed as --overridelocaldir. Use an absolute path."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
-          ojuny.patch.cloud-storage.nextcloud.localFolder = "";
+        # @option widget = "text"; label = "Local folder"; group = "Nextcloud"; description = "Optional local folder to prefill the next account setup. Passed as --overridelocaldir. Use an absolute path."; visibleWhen.path = "ojuny.patch.cloud-storage.provider"; visibleWhen.equals = "nextcloud";
+        ojuny.patch.cloud-storage.nextcloud.localFolder = "";
 
-          assertions = [
-            {
-              assertion =
-                cfg.provider != "nextcloud"
-                || cfg.nextcloud.serverUrl == ""
-                || lib.hasPrefix "https://" cfg.nextcloud.serverUrl
-                || lib.hasPrefix "http://" cfg.nextcloud.serverUrl;
-              message = "ojuny.patch.cloud-storage.nextcloud.serverUrl must be empty or start with http:// or https://.";
-            }
-            {
-              assertion = cfg.nextcloud.localFolder == "" || lib.hasPrefix "/" cfg.nextcloud.localFolder;
-              message = "ojuny.patch.cloud-storage.nextcloud.localFolder must be empty or an absolute path.";
-            }
-          ];
+        assertions = lib.mkIf cfg.enable [
+          {
+            assertion =
+              cfg.provider != "nextcloud"
+              || cfg.nextcloud.serverUrl == ""
+              || lib.hasPrefix "https://" cfg.nextcloud.serverUrl
+              || lib.hasPrefix "http://" cfg.nextcloud.serverUrl;
+            message = "ojuny.patch.cloud-storage.nextcloud.serverUrl must be empty or start with http:// or https://.";
+          }
+          {
+            assertion = cfg.nextcloud.localFolder == "" || lib.hasPrefix "/" cfg.nextcloud.localFolder;
+            message = "ojuny.patch.cloud-storage.nextcloud.localFolder must be empty or an absolute path.";
+          }
+        ];
 
-          services.gnome.gnome-keyring.enable = lib.mkIf cfg.keyring true;
-          security.pam.services.login.enableGnomeKeyring = lib.mkIf cfg.keyring true;
-          security.pam.services.greetd.enableGnomeKeyring = lib.mkIf (cfg.keyring && greetdEnabled) true;
+        services.gnome.gnome-keyring.enable = lib.mkIf cfg.enable (lib.mkIf cfg.keyring true);
+        security.pam.services.login.enableGnomeKeyring = lib.mkIf cfg.enable (lib.mkIf cfg.keyring true);
+        security.pam.services.greetd.enableGnomeKeyring = lib.mkIf cfg.enable (lib.mkIf (cfg.keyring && greetdEnabled) true);
       };
     };
 

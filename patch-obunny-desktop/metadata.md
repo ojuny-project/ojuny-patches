@@ -25,7 +25,8 @@ should replace the host greeter.
 ## What this patch installs
 
 - The `obunny-desktop` NixOS module from
-  `inputs.obunny-desktop.nixosModules.default`.
+  `inputs.obunny-desktop.nixosModules.obunny-desktop-base` when available,
+  falling back to `nixosModules.default` on older inputs.
 - `desktop.obunny.enable = true`, adding the `obunny` session package, the
   generated mango, waybar, drawer, power menu, lock, screenshot, clipboard, OSK
   and rotation configuration, and the allowlisted applications.
@@ -47,6 +48,9 @@ should replace the host greeter.
 - `ojuny.patch.obunny-desktop.enable`: turns the patch on. Default `false`.
 - `ojuny.patch.obunny-desktop.greeter`: enable the Obunny GDM greeter and
   display manager. Default `false`.
+- `ojuny.patch.obunny-desktop.stylix`: apply the Obunny Stylix defaults for
+  palette, wallpaper, fonts and icons with override priority over host Stylix
+  settings. Default `false`, leaving the host Ojuny theme in control.
 - `ojuny.patch.obunny-desktop.waybar`: enable the Obunny bottom bar. Default
   `true`.
 - `ojuny.patch.obunny-desktop.gnomeApps`: install and allowlist the basic GNOME
@@ -88,12 +92,18 @@ module is unavailable.
 
 - The host flake must provide `inputs.obunny-desktop` from
   `github:ojuny-project/obunny-desktop`; the assertion fails without it.
+- The host must import the Stylix NixOS module, as the mainline Ojuny template
+  does. The patch uses `nixosModules.obunny-desktop-base` when available so it
+  does not import a second Stylix module. For an older `obunny-desktop` input
+  that lacks that output, set `inputs.obunny-desktop.inputs.stylix.follows =
+  "stylix"` and `inputs.obunny-desktop.inputs.nixpkgs.follows = "nixpkgs"`.
 - The `obunny-desktop` input must provide `desktop.obunny.greeter.enable`.
 - The normal Ojuny desktop stays enabled and owns the display manager and
   default session. The patch does not enable GDM unless its greeter option is
   turned on.
-- Stylix host settings already set by the template keep priority over the Obunny
-  defaults, so the session follows the host theme where the host sets it.
+- With `ojuny.patch.obunny-desktop.stylix` off, the host Stylix theme applies to
+  the session. Enabling the toggle applies the Obunny Stylix palette, wallpaper,
+  fonts and icons with force priority so they override host Stylix settings.
 - No extra host assumptions beyond a standard Ojuny template.
 
 ## Removal

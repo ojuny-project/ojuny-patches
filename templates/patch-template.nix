@@ -9,11 +9,11 @@
 #   flake.modules.<kind>.<slug>-backend; replace "example" with the patch slug.
 # - Backend bodies contain options = { ... }; and config = { ... }; sections.
 # - Declare custom options under ojuny.patch.example.* in backend options.
-# - Put annotated option assignments in backend config. Use a plain config set;
-#   a lib.mkIf-wrapped set is accepted, but keep editable controls in the plain
-#   set because an annotation in a conditional body can be dropped. Do not
-#   place annotated assignments in lib.mkMerge, a list literal, map, forEach,
-#   or lib.optionalAttrs.
+# - Put annotated option assignments in the backend's plain config = { ... }
+#   set. Do not merge config with //. Do not place annotated assignments inside
+#   a lib.mkIf body, lib.mkMerge, a list literal, map, forEach, or
+#   lib.optionalAttrs. Gate install logic with lib.mkIf on unannotated
+#   assignments or by conditionally importing the backend.
 # - An option assignment belongs next to the declaration it configures, not in
 #   the wrapper config.
 

@@ -27,13 +27,17 @@
 {
 
   flake.modules.nixos.patch-virtualization =
-    { config, lib, ... }:
+    args@{ config, lib, pkgs, ... }:
     {
       options = {
         ojuny.patch.virt.enable = lib.mkEnableOption "the virtualization patch";
       };
 
-      imports = [ self.modules.nixos.virtualization-backend ];
+      imports = [
+        (lib.mkIf (
+          config.ojuny.patch.virt.enable && (config.ojuny.patches or true)
+        ) (self.modules.nixos.virtualization-backend args))
+      ];
 
       config = {
         # @option widget = "switch"; label = "Virtualization patch"; group = "Patches"; description = "Enable the virtualization patch.";
@@ -48,9 +52,6 @@
       pkgs,
       ...
     }:
-    let
-      active = config.ojuny.patch.virt.enable && (config.ojuny.patches or true);
-    in
     {
       options = {
         ojuny.patch.virt.gdkBackend = lib.mkOption {
@@ -60,7 +61,7 @@
         };
       };
 
-      config = lib.mkIf active {
+      config = {
 
         # @option widget = "switch"; label = "Libvirt daemon"; group = "Libvirt"; visibleWhen.path = "ojuny.patch.virt.enable"; visibleWhen.equals = true; description = "Manage virtual machines with libvirt. Polkit authorises the local session; the patch does not add users to the libvirtd group.";
         virtualisation.libvirtd.enable = true;

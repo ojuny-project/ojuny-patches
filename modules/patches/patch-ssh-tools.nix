@@ -258,7 +258,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
           # @option widget = "switch"; label = "SSH server"; group = "Server"; groupOrder = 20; order = 10; description = "Run sshd. Off by default; enabling it exposes a network service."; visibleWhen.path = "ojuny.patch.ssh-tools.enable"; visibleWhen.equals = true;
           ojuny.patch.ssh-tools.server.enable = false;
 
@@ -310,7 +310,7 @@
           # @option widget = "switch"; label = "Keepalive defaults"; group = "Helpers"; groupOrder = 50; order = 20; description = "Set ServerAliveInterval, ServerAliveCountMax and ConnectTimeout for all hosts."; visibleWhen.path = "ojuny.patch.ssh-tools.enable"; visibleWhen.equals = true;
           ojuny.patch.ssh-tools.keepalive = true;
 
-          services.openssh = lib.mkIf cfg.server.enable {
+          services.openssh = lib.mkIf cfg.enable (lib.mkIf cfg.server.enable {
             enable = true;
             ports = [ cfg.server.port ];
             openFirewall = cfg.server.openFirewall;
@@ -328,15 +328,15 @@
             // lib.optionalAttrs (cfg.server.allowGroups != [ ]) {
               AllowGroups = cfg.server.allowGroups;
             };
-          };
+          });
 
-          users.users = lib.mkMerge (
+          users.users = lib.mkIf cfg.enable (lib.mkMerge (
             map (entry: {
               ${entry.user}.openssh.authorizedKeys.keys = [ entry.key ];
             }) cfg.authorizedKeys
-          );
+          ));
 
-          programs.ssh.hosts = lib.listToAttrs (
+          programs.ssh.hosts = lib.mkIf cfg.enable (lib.listToAttrs (
             lib.imap1 (index: host: {
               name = host.alias;
               value = {
@@ -349,9 +349,9 @@
               // lib.optionalAttrs (host.identityFile != "") { IdentityFile = host.identityFile; }
               // lib.optionalAttrs (host.proxyJump != "") { ProxyJump = host.proxyJump; };
             }) cfg.hosts
-          );
+          ));
 
-          programs.ssh.knownHosts = lib.listToAttrs (
+          programs.ssh.knownHosts = lib.mkIf cfg.enable (lib.listToAttrs (
             map (host: {
               name = host.hostName;
               value = {
@@ -359,24 +359,24 @@
                 publicKey = host.publicKey;
               };
             }) cfg.knownHosts
-          );
+          ));
 
-          programs.ssh.extraConfig = lib.mkIf cfg.keepalive ''
+          programs.ssh.extraConfig = lib.mkIf cfg.enable (lib.mkIf cfg.keepalive ''
             Host *
               ServerAliveInterval 15
               ServerAliveCountMax 3
               ConnectTimeout 10
-          '';
+          '');
 
-          environment.systemPackages = lib.mkIf cfg.forwardingHelpers [ forwardHelper ];
+          environment.systemPackages = lib.mkIf cfg.enable (lib.mkIf cfg.forwardingHelpers [ forwardHelper ]);
 
-          environment.shellAliases = lib.mkIf cfg.forwardingHelpers {
+          environment.shellAliases = lib.mkIf cfg.enable (lib.mkIf cfg.forwardingHelpers {
             fip = "ojuny-ssh-forward start";
             dip = "ojuny-ssh-forward stop";
             lip = "ojuny-ssh-forward list";
-          };
+          });
 
-          assertions =
+          assertions = lib.mkIf cfg.enable (
             map (entry: {
               assertion =
                 builtins.hasAttr entry.user config.users.users
@@ -408,7 +408,8 @@
                   ) cfg.knownHosts;
                 message = "SSH tools: known host names must be unique and public keys must be single-line.";
               }
-            ];
+            ]
+          );
       };
     };
 }

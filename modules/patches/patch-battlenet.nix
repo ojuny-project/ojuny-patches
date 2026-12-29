@@ -197,17 +197,19 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
-          # @option widget = "text"; label = "Wine prefix"; group = "Battle.net"; description = "Per-user Battle.net prefix. Keep the default unless another location is required."; visibleWhen.path = "ojuny.patch.battlenet.enable"; visibleWhen.equals = true;
-          ojuny.patch.battlenet.prefix = "$HOME/Games/battlenet";
+      config = {
+        # @option widget = "text"; label = "Wine prefix"; group = "Battle.net"; description = "Per-user Battle.net prefix. Keep the default unless another location is required."; visibleWhen.path = "ojuny.patch.battlenet.enable"; visibleWhen.equals = true;
+        ojuny.patch.battlenet.prefix = "$HOME/Games/battlenet";
 
-          # @option widget = "switch"; label = "MangoHud"; group = "Battle.net"; description = "Run Battle.net and its games with the MangoHud overlay."; advanced = true; visibleWhen.path = "ojuny.patch.battlenet.enable"; visibleWhen.equals = true;
-          ojuny.patch.battlenet.mangohud = false;
+        # @option widget = "switch"; label = "MangoHud"; group = "Battle.net"; description = "Run Battle.net and its games with the MangoHud overlay."; advanced = true; visibleWhen.path = "ojuny.patch.battlenet.enable"; visibleWhen.equals = true;
+        ojuny.patch.battlenet.mangohud = false;
 
-          hardware.graphics.enable = lib.mkDefault true;
-          hardware.graphics.enable32Bit = lib.mkIf pkgs.stdenv.hostPlatform.isx86_64 true;
+        hardware.graphics.enable = lib.mkIf cfg.enable (lib.mkDefault true);
+        hardware.graphics.enable32Bit = lib.mkIf cfg.enable (
+          lib.mkIf pkgs.stdenv.hostPlatform.isx86_64 true
+        );
 
-          environment.systemPackages = [ package ];
+        environment.systemPackages = lib.mkIf cfg.enable [ package ];
       };
     };
 }

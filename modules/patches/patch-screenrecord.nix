@@ -1034,7 +1034,7 @@
         };
       };
 
-      config = lib.mkIf active {
+      config = {
         # @option widget = "dropdown"; label = "Backend"; group = "Capture"; groupOrder = 20; order = 10; choices = [ "auto" "gpu-screen-recorder" "wf-recorder" ]; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "auto prefers gpu-screen-recorder and falls back to wf-recorder. wf-recorder uses CPU encoding and has no replay buffer."
         ojuny.patch.screenrecord.backend = "auto";
 
@@ -1116,7 +1116,7 @@
         # @option widget = "switch"; label = "Mango keybinds"; group = "Keybinds"; groupOrder = 80; order = 10; visibleWhen.path = "ojuny.patch.screenrecord.enable"; visibleWhen.equals = true; description = "Add the recording, replay and webcam binds. Chords are SUPER+ALT+R, B, S and W."
         ojuny.patch.screenrecord.binds.enable = true;
 
-        assertions = [
+        assertions = lib.mkIf active [
           {
             assertion = config.services.pipewire.enable;
             message = "patch-screenrecord requires PipeWire. Enable the core audio module.";
@@ -1140,79 +1140,86 @@
           }
         ];
 
-        environment.systemPackages = [ wrapper ] ++ lib.optionals cfg.obs.enable [ pkgs.obs-studio ];
-
-        desktop.ojuny.mango.binds.common = lib.mkIf cfg.binds.enable {
-          ojunyScreenrecordToggle = {
-            modifier = [
-              "SUPER"
-              "ALT"
-            ];
-            keys = [ "R" ];
-            dispatcher = "spawn";
-            args = "${wrapper}/bin/ojuny-screenrecord toggle";
-            description = "Start or stop screen recording";
-            group = "System";
-            subcat = "Capture";
-          };
-
-          ojunyScreenrecordReplayToggle = lib.mkIf cfg.buffer.enable {
-            modifier = [
-              "SUPER"
-              "ALT"
-            ];
-            keys = [ "B" ];
-            dispatcher = "spawn";
-            args = "${wrapper}/bin/ojuny-screenrecord replay-toggle";
-            description = "Start or stop the replay buffer";
-            group = "System";
-            subcat = "Capture";
-          };
-
-          ojunyScreenrecordReplaySave = lib.mkIf cfg.buffer.enable {
-            modifier = [
-              "SUPER"
-              "ALT"
-            ];
-            keys = [ "S" ];
-            dispatcher = "spawn";
-            args = "${wrapper}/bin/ojuny-screenrecord replay-save";
-            description = "Save the last-minute replay clip";
-            group = "System";
-            subcat = "Capture";
-          };
-
-          ojunyScreenrecordWebcam = lib.mkIf cfg.webcam.enable {
-            modifier = [
-              "SUPER"
-              "ALT"
-            ];
-            keys = [ "W" ];
-            dispatcher = "spawn";
-            args = "${wrapper}/bin/ojuny-screenrecord webcam-toggle";
-            description = "Start or stop the webcam overlay";
-            group = "System";
-            subcat = "Capture";
-          };
-        };
-
-        desktop.ojuny.mango.rules.window_rule = lib.mkAfter (
-          [ overlayRule ] ++ lib.optionals (cfg.obs.enable && cfg.obs.globalBinds) obsRules
+        environment.systemPackages = lib.mkIf active (
+          [ wrapper ] ++ lib.optionals cfg.obs.enable [ pkgs.obs-studio ]
         );
 
-        desktop.ojuny.dux.plugins.ojunyScreenrecord =
-          lib.mkIf (cfg.indicator.enable && cfg.indicator.style == "plugin")
-            {
-              enable = true;
-              src = pluginSrc;
+        desktop.ojuny.mango.binds.common = lib.mkIf active (
+          lib.mkIf cfg.binds.enable {
+            ojunyScreenrecordToggle = {
+              modifier = [
+                "SUPER"
+                "ALT"
+              ];
+              keys = [ "R" ];
+              dispatcher = "spawn";
+              args = "${wrapper}/bin/ojuny-screenrecord toggle";
+              description = "Start or stop screen recording";
+              group = "System";
+              subcat = "Capture";
             };
 
+            ojunyScreenrecordReplayToggle = lib.mkIf cfg.buffer.enable {
+              modifier = [
+                "SUPER"
+                "ALT"
+              ];
+              keys = [ "B" ];
+              dispatcher = "spawn";
+              args = "${wrapper}/bin/ojuny-screenrecord replay-toggle";
+              description = "Start or stop the replay buffer";
+              group = "System";
+              subcat = "Capture";
+            };
+
+            ojunyScreenrecordReplaySave = lib.mkIf cfg.buffer.enable {
+              modifier = [
+                "SUPER"
+                "ALT"
+              ];
+              keys = [ "S" ];
+              dispatcher = "spawn";
+              args = "${wrapper}/bin/ojuny-screenrecord replay-save";
+              description = "Save the last-minute replay clip";
+              group = "System";
+              subcat = "Capture";
+            };
+
+            ojunyScreenrecordWebcam = lib.mkIf cfg.webcam.enable {
+              modifier = [
+                "SUPER"
+                "ALT"
+              ];
+              keys = [ "W" ];
+              dispatcher = "spawn";
+              args = "${wrapper}/bin/ojuny-screenrecord webcam-toggle";
+              description = "Start or stop the webcam overlay";
+              group = "System";
+              subcat = "Capture";
+            };
+          }
+        );
+
+        desktop.ojuny.mango.rules.window_rule = lib.mkIf active (
+          lib.mkAfter (
+            [ overlayRule ] ++ lib.optionals (cfg.obs.enable && cfg.obs.globalBinds) obsRules
+          )
+        );
+
+        desktop.ojuny.dux.plugins.ojunyScreenrecord = lib.mkIf active (
+          lib.mkIf (cfg.indicator.enable && cfg.indicator.style == "plugin") {
+            enable = true;
+            src = pluginSrc;
+          }
+        );
+
         desktop.ojuny.dux.barConfigs.${cfg.indicator.barId}.rightWidgets.ojunyScreenrecord =
-          lib.mkIf (cfg.indicator.enable && cfg.indicator.style == "plugin")
-            {
+          lib.mkIf active (
+            lib.mkIf (cfg.indicator.enable && cfg.indicator.style == "plugin") {
               enabled = true;
               _order = 70;
-            };
+            }
+          );
       };
     };
 }

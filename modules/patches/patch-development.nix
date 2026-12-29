@@ -795,7 +795,7 @@ exec "$assistant" "$@"
         };
       };
 
-      config = lib.mkIf active {
+      config = {
         # @option widget = "table-attrset"; label = "Languages"; group = "Languages"; columns = [ "enable" ]; columnTypes = [ "bool" ]; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Languages whose LSP server, formatter, and editor extension are installed.";
         ojuny.patch.development.languages = {
           # @table-item label = "Nix";
@@ -898,14 +898,14 @@ exec "$assistant" "$@"
         # @option widget = "text"; label = "Scaffold nixpkgs revision"; group = "Projects"; advanced = true; visibleWhen.path = "ojuny.patch.development.enable"; visibleWhen.equals = true; description = "Revision or branch written into built-in fallback flakes. Upstream templates keep their own pin. Leave empty to use the host nixpkgs revision.";
         ojuny.patch.development.scaffold.nixpkgsRev = "";
 
-        assertions = [
+        assertions = lib.mkIf active [
           {
             assertion = cfg.defaultAgent == "none" || (cfg.agents.${cfg.defaultAgent}.enable or false);
             message = "ojuny.patch.development.defaultAgent must name an enabled agent or be none.";
           }
         ];
 
-        environment.systemPackages =
+        environment.systemPackages = lib.mkIf active (
           lspPackages
           ++ (with pkgs; [
             nixos-anywhere
@@ -917,45 +917,52 @@ exec "$assistant" "$@"
             ripgrep
           ])
           ++ lib.optional cfg.projects.enable projects
-          ++ lib.optional cfg.scaffold.enable scaffold;
+          ++ lib.optional cfg.scaffold.enable scaffold
+        );
 
-        systemd.user.services.ojuny-projects-cache = lib.mkIf cfg.projects.enable {
-          description = "Refresh the project picker cache";
-          wantedBy = [ "default.target" ];
-          after = [ "graphical-session.target" ];
-          environment = lib.optionalAttrs (searchRootNeedsEnv && config.environment.variables ? OJUNY_REPO_PATH) {
-            OJUNY_REPO_PATH = config.environment.variables.OJUNY_REPO_PATH;
-          };
-          serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "${projects}/bin/projects --refresh";
-          };
-        };
+        systemd.user.services.ojuny-projects-cache = lib.mkIf active (
+          lib.mkIf cfg.projects.enable {
+            description = "Refresh the project picker cache";
+            wantedBy = [ "default.target" ];
+            after = [ "graphical-session.target" ];
+            environment = lib.optionalAttrs (searchRootNeedsEnv && config.environment.variables ? OJUNY_REPO_PATH) {
+              OJUNY_REPO_PATH = config.environment.variables.OJUNY_REPO_PATH;
+            };
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = "${projects}/bin/projects --refresh";
+            };
+          }
+        );
 
-        systemd.user.services.ojuny-projects-watch = lib.mkIf cfg.projects.enable {
-          description = "Watch the project search root for repository changes";
-          wantedBy = [ "default.target" ];
-          after = [ "graphical-session.target" ];
-          environment = lib.optionalAttrs (searchRootNeedsEnv && config.environment.variables ? OJUNY_REPO_PATH) {
-            OJUNY_REPO_PATH = config.environment.variables.OJUNY_REPO_PATH;
-          };
-          serviceConfig = {
-            Type = "simple";
-            ExecStart = "${projects}/bin/projects --watch";
-            Restart = "on-failure";
-            RestartSec = 5;
-          };
-        };
+        systemd.user.services.ojuny-projects-watch = lib.mkIf active (
+          lib.mkIf cfg.projects.enable {
+            description = "Watch the project search root for repository changes";
+            wantedBy = [ "default.target" ];
+            after = [ "graphical-session.target" ];
+            environment = lib.optionalAttrs (searchRootNeedsEnv && config.environment.variables ? OJUNY_REPO_PATH) {
+              OJUNY_REPO_PATH = config.environment.variables.OJUNY_REPO_PATH;
+            };
+            serviceConfig = {
+              Type = "simple";
+              ExecStart = "${projects}/bin/projects --watch";
+              Restart = "on-failure";
+              RestartSec = 5;
+            };
+          }
+        );
 
-        systemd.user.timers.ojuny-projects-cache = lib.mkIf cfg.projects.enable {
-          description = "Periodically refresh the project picker cache";
-          wantedBy = [ "timers.target" ];
-          timerConfig = {
-            OnCalendar = "*:0/15";
-            Persistent = true;
-            Unit = "ojuny-projects-cache.service";
-          };
-        };
+        systemd.user.timers.ojuny-projects-cache = lib.mkIf active (
+          lib.mkIf cfg.projects.enable {
+            description = "Periodically refresh the project picker cache";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnCalendar = "*:0/15";
+              Persistent = true;
+              Unit = "ojuny-projects-cache.service";
+            };
+          }
+        );
 
         # @option widget = "table-attrset"; label = "Aliases"; group = "Aliases"; columns = [ "enable" "value" ]; columnTypes = [ "bool" "str" ];
         ojuny.apps.development.aliases = {
@@ -981,22 +988,26 @@ exec "$assistant" "$@"
           };
         };
 
-        desktop.ojuny.mango.binds.common.projects = lib.mkIf cfg.projects.enable {
-          # @option widget = "list"; label = "Projects Menu: Modifiers"; group = "Keybind";
-          modifier = [
-            "SUPER"
-            "SHIFT"
-          ];
-          # @option widget = "list"; label = "Projects Menu: keys"; group = "Keybind";
-          keys = [ "Tab" ];
-          dispatcher = "spawn";
-          args = "${projects}/bin/projects";
-          description = "Open projects";
-          group = "Applications";
-          subcat = "Launch";
-        };
+        desktop.ojuny.mango.binds.common.projects =
+          let
+            projectsBind = {
+              # @option widget = "list"; label = "Projects Menu: Modifiers"; group = "Keybind";
+              modifier = [
+                "SUPER"
+                "SHIFT"
+              ];
+              # @option widget = "list"; label = "Projects Menu: keys"; group = "Keybind";
+              keys = [ "Tab" ];
+              dispatcher = "spawn";
+              args = "${projects}/bin/projects";
+              description = "Open projects";
+              group = "Applications";
+              subcat = "Launch";
+            };
+          in
+          lib.mkIf active (lib.mkIf cfg.projects.enable projectsBind);
 
-        environment.shellAliases = (
+        environment.shellAliases = lib.mkIf active (
           lib.mapAttrs (_: entry: entry.value) (
             lib.filterAttrs (_: entry: entry.enable) config.ojuny.apps.development.aliases
           )
@@ -1239,8 +1250,9 @@ exec "$assistant" "$@"
     {
       options = { };
 
-      config = lib.mkIf active {
-        programs.vscodium = lib.mkIf cfg.editors.vscodium.enable {
+      config = {
+        programs.vscodium = lib.mkIf active (
+          lib.mkIf cfg.editors.vscodium.enable {
           enable = true;
 
           package =
@@ -1322,11 +1334,13 @@ exec "$assistant" "$@"
               }
             ];
           };
-        };
+        });
 
-        stylix.targets.vscodium.profileNames = lib.mkIf cfg.editors.vscodium.enable [ "nix" ];
+        stylix.targets.vscodium.profileNames = lib.mkIf active (
+          lib.mkIf cfg.editors.vscodium.enable [ "nix" ]
+        );
 
-        home.file = lib.mkMerge [
+        home.file = lib.mkIf active (lib.mkMerge [
           (lib.mkIf (languageEnabled "c" || languageEnabled "cpp") {
             ".clangd".text = ''
               CompileFlags:
@@ -1336,9 +1350,9 @@ exec "$assistant" "$@"
           (lib.mkIf (cfg.defaultAgent != "none") {
             ".config/ojuny/default-agent".text = cfg.defaultAgent + "\n";
           })
-        ];
+        ]);
 
-        home.packages =
+        home.packages = lib.mkIf active (
           lib.optionals (cfg.defaultAgent != "none" && enabledAgentNames != [ ]) [ agent ]
           ++ lib.optionals usageEnabled [
             usage
@@ -1346,33 +1360,36 @@ exec "$assistant" "$@"
           ]
           ++ lib.optionals (onAgent "claude-code") [ pkgs.claude-code ]
           ++ lib.optionals (onAgent "codex") [ pkgs.codex ]
-          ++ lib.optionals (onAgent "gemini-cli") [ pkgs.gemini-cli ];
+          ++ lib.optionals (onAgent "gemini-cli") [ pkgs.gemini-cli ]
+        );
 
-        programs.opencode = lib.mkIf (onAgent "opencode") {
-          enable = true;
-          settings = {
-            permission = {
-              "*" = "ask";
-              read = "allow";
-              grep = "allow";
-              glob = "allow";
-              task = "allow";
-              lsp = "allow";
-              question = "allow";
-              webfetch = "allow";
-              websearch = "allow";
-              bash = {
-                "cat *" = "allow";
-                "head *" = "allow";
-                "ls *" = "allow";
-                "tail *" = "allow";
-                "grep *" = "allow";
-                "rg *" = "allow";
+        programs.opencode = lib.mkIf active (
+          lib.mkIf (onAgent "opencode") {
+            enable = true;
+            settings = {
+              permission = {
+                "*" = "ask";
+                read = "allow";
+                grep = "allow";
+                glob = "allow";
+                task = "allow";
+                lsp = "allow";
+                question = "allow";
+                webfetch = "allow";
+                websearch = "allow";
+                bash = {
+                  "cat *" = "allow";
+                  "head *" = "allow";
+                  "ls *" = "allow";
+                  "tail *" = "allow";
+                  "grep *" = "allow";
+                  "rg *" = "allow";
+                };
               };
+              lsp = lib.filterAttrs (name: _: builtins.elem name enabledLspNames) opencodeLsp;
             };
-            lsp = lib.filterAttrs (name: _: builtins.elem name enabledLspNames) opencodeLsp;
-          };
-        };
+          }
+        );
       };
     };
 }

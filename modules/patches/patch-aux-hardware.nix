@@ -44,12 +44,12 @@
         };
       };
 
-      config = lib.mkIf active {
+      config = {
         # @option widget = "switch"; label = "Tablet"; group = "Auxiliary hardware"; visibleWhen.path = "ojuny.patch.aux-hardware.enable"; visibleWhen.equals = true;
         ojuny.patch.aux-hardware.tablet = false;
 
-        hardware.opentabletdriver.enable = cfg.tablet;
-        hardware.uinput.enable = cfg.tablet;
+        hardware.opentabletdriver.enable = lib.mkIf active cfg.tablet;
+        hardware.uinput.enable = lib.mkIf active cfg.tablet;
       };
     };
 }

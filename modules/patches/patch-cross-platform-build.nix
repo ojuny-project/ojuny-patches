@@ -77,23 +77,23 @@
         };
       };
 
-      config = lib.mkIf active {
+      config = {
         # @option widget = "switch"; label = "x86_64"; group = "Platforms"; groupOrder = 20; order = 10; visibleWhen.path = "ojuny.patch.cross-platform-build.enable"; visibleWhen.equals = true; description = "Build x86_64-linux store items with nix build. Has no effect on x86_64 hosts; on aarch64 hosts it registers FEX binfmt when nixpkgs-fexwrapped is available, otherwise QEMU binfmt.";
         ojuny.patch.cross-platform-build.x86_64 = false;
 
         # @option widget = "switch"; label = "aarch64"; group = "Platforms"; groupOrder = 20; order = 20; visibleWhen.path = "ojuny.patch.cross-platform-build.enable"; visibleWhen.equals = true; description = "Build aarch64-linux store items with nix build. Has no effect on aarch64 hosts; on x86_64 hosts it enables QEMU binfmt for aarch64-linux.";
         ojuny.patch.cross-platform-build.aarch64 = false;
 
-        assertions = [
+        assertions = lib.mkIf active [
           {
             assertion = supportedHost;
             message = "patch-cross-platform-build supports x86_64-linux and aarch64-linux hosts only.";
           }
         ];
 
-        boot.binfmt.emulatedSystems = lib.mkIf useQemu [ qemuPlatform ];
+        boot.binfmt.emulatedSystems = lib.mkIf active (lib.mkIf useQemu [ qemuPlatform ]);
 
-        boot.binfmt.registrations = lib.mkIf useFex {
+        boot.binfmt.registrations = lib.mkIf active (lib.mkIf useFex {
           FEX-x86_64 = utils.binfmtMagics.x86_64-linux // {
             interpreter = "${fexPackage}/bin/FEX";
             preserveArgvZero = true;
@@ -108,17 +108,17 @@
             matchCredentials = true;
             fixBinary = true;
           };
-        };
+        });
 
-        nix.settings.extra-platforms = lib.mkIf useFex [
+        nix.settings.extra-platforms = lib.mkIf active (lib.mkIf useFex [
           "x86_64-linux"
           "i686-linux"
-        ];
+        ]);
 
-        nix.settings.extra-sandbox-paths = lib.mkIf useFex [
+        nix.settings.extra-sandbox-paths = lib.mkIf active (lib.mkIf useFex [
           "/run/binfmt"
           "${fexPackage}"
-        ];
+        ]);
       };
     };
 }

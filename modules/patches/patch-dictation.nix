@@ -441,7 +441,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "dropdown"; label = "Backend"; group = "Backend"; groupOrder = 20; order = 10; choices = [ "voxtype" "superwhisper" ]; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Voxtype is local and installed by this patch. Superwhisper is external and needs a package.";
         ojuny.patch.dictation.backend = "voxtype";
 
@@ -499,7 +499,7 @@
         # @option widget = "switch"; label = "Error notification"; group = "Indicator"; groupOrder = 60; order = 40; visibleWhen.path = "ojuny.patch.dictation.enable"; visibleWhen.equals = true; description = "Show a critical notification when the backend is missing or a command fails.";
         ojuny.patch.dictation.indicator.notifyError = true;
 
-          assertions = [
+          assertions = lib.mkIf cfg.enable [
             {
               assertion = allBackends ? ${cfg.backend};
               message = "patch-dictation: backend '${cfg.backend}' is not defined. Add it to ojuny.patch.dictation.backends.";
@@ -510,50 +510,55 @@
             }
           ];
 
-          environment.systemPackages = [
-            dictation
-            pkgs.wl-clipboard
-            pkgs.ydotool
-          ]
-          ++ selected.packages;
+          environment.systemPackages = lib.mkIf cfg.enable (
+            [
+              dictation
+              pkgs.wl-clipboard
+              pkgs.ydotool
+            ]
+            ++ selected.packages
+          );
 
-          desktop.ojuny.mango.binds.common.ojunyDictation = lib.mkIf cfg.hotkey.enable {
-            modifier = cfg.hotkey.modifier;
-            keys = cfg.hotkey.keys;
-            dispatcher = "spawn_shell";
-            args = "${dictation}/bin/ojuny-dictation toggle";
-            description = "Toggle dictation";
-            group = "Applications";
-            subcat = "Dictation";
-          };
+          desktop.ojuny.mango.binds.common.ojunyDictation = lib.mkIf cfg.enable (
+            lib.mkIf cfg.hotkey.enable {
+              modifier = cfg.hotkey.modifier;
+              keys = cfg.hotkey.keys;
+              dispatcher = "spawn_shell";
+              args = "${dictation}/bin/ojuny-dictation toggle";
+              description = "Toggle dictation";
+              group = "Applications";
+              subcat = "Dictation";
+            }
+          );
 
           desktop.ojuny.dux.barConfigs.default.rightWidgets.privacyIndicator =
-            lib.mkIf cfg.indicator.barWidget
-              {
-                enabled = true;
-                privacyShowMicIcon = true;
-                privacyShowCameraIcon = false;
-                privacyShowScreenShareIcon = false;
-                _order = 65;
-              };
+            lib.mkIf cfg.enable (lib.mkIf cfg.indicator.barWidget {
+              enabled = true;
+              privacyShowMicIcon = true;
+              privacyShowCameraIcon = false;
+              privacyShowScreenShareIcon = false;
+              _order = 65;
+            });
 
-          systemd.user.services.voxtype = lib.mkIf (cfg.backend == "voxtype") {
-            description = "Voxtype dictation daemon";
-            wantedBy = [ "mango-session.target" ];
-            after = [
-              "pipewire.service"
-              "wireplumber.service"
-              "mango-session.target"
-            ];
-            partOf = [ "mango-session.target" ];
-            serviceConfig = {
-              Type = "simple";
-              ExecStart = "${cfg.voxtype.package}/bin/voxtype --config ${voxtypeConfig} daemon";
-              ExecStartPre = lib.optional cfg.voxtype.downloadModel "-${cfg.voxtype.package}/bin/voxtype --config ${voxtypeConfig} setup --download --no-post-install";
-              Restart = "on-failure";
-              RestartSec = 5;
-            };
-          };
+          systemd.user.services.voxtype = lib.mkIf cfg.enable (
+            lib.mkIf (cfg.backend == "voxtype") {
+              description = "Voxtype dictation daemon";
+              wantedBy = [ "mango-session.target" ];
+              after = [
+                "pipewire.service"
+                "wireplumber.service"
+                "mango-session.target"
+              ];
+              partOf = [ "mango-session.target" ];
+              serviceConfig = {
+                Type = "simple";
+                ExecStart = "${cfg.voxtype.package}/bin/voxtype --config ${voxtypeConfig} daemon";
+                ExecStartPre = lib.optional cfg.voxtype.downloadModel "-${cfg.voxtype.package}/bin/voxtype --config ${voxtypeConfig} setup --download --no-post-install";
+                Restart = "on-failure";
+                RestartSec = 5;
+              };
+            }
+          );
       };
     };
 

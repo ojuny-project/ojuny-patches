@@ -74,7 +74,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "switch"; label = "KeePassXC"; group = "Password manager"; visibleWhen.path = "ojuny.patch.password-manager.enable"; visibleWhen.equals = true; description = "Install the KeePassXC GUI and keepassxc-cli. The package owns the desktop entry and the .kdbx MIME association.";
         ojuny.patch.password-manager.keepassxc.enable = true;
 
@@ -84,7 +84,7 @@
         # @option widget = "switch"; label = "Browser integration"; group = "Browser"; visibleWhen.path = "ojuny.patch.password-manager.keepassxc.enable"; visibleWhen.equals = true; description = "Register the KeePassXC native-messaging manifest with Firefox and Chromium. The KeePassXC-Browser extension is still required in the browser.";
         ojuny.patch.password-manager.browserIntegration = false;
 
-        assertions = [
+        assertions = lib.mkIf cfg.enable [
           {
             assertion = cfg.keepassxc.enable || cfg.cli != "none";
             message = "patch-password-manager is enabled but KeePassXC and the CLI alternative are both off";
@@ -95,18 +95,23 @@
           }
         ];
 
-        environment.systemPackages =
+        environment.systemPackages = lib.mkIf cfg.enable (
           lib.optional cfg.keepassxc.enable pkgs.keepassxc
           ++ lib.optional (cfg.cli == "pass") pkgs.pass
-          ++ lib.optional (cfg.cli == "gopass") pkgs.gopass;
+          ++ lib.optional (cfg.cli == "gopass") pkgs.gopass
+        );
 
-        desktop.ojuny.defaultApps = lib.optional cfg.keepassxc.enable pkgs.keepassxc;
+        desktop.ojuny.defaultApps = lib.mkIf cfg.enable (
+          lib.optional cfg.keepassxc.enable pkgs.keepassxc
+        );
 
-        xdg.mime.enable = lib.mkDefault true;
+        xdg.mime.enable = lib.mkIf cfg.enable (lib.mkDefault true);
 
-        xdg.mime.defaultApplications = lib.mkIf cfg.keepassxc.enable {
-          "application/x-keepass2" = "org.keepassxc.KeePassXC.desktop";
-        };
+        xdg.mime.defaultApplications = lib.mkIf cfg.enable (
+          lib.mkIf cfg.keepassxc.enable {
+            "application/x-keepass2" = "org.keepassxc.KeePassXC.desktop";
+          }
+        );
       };
     };
 

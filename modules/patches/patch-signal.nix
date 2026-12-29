@@ -99,7 +99,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
           # @option widget = "switch"; label = "Handle sgnl:// links"; group = "Signal"; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Set Signal as the default handler for sgnl:// and signalcaptcha:// links.";
           ojuny.patch.signal.setDefaultUriHandler = true;
 
@@ -112,21 +112,21 @@
           # @option widget = "list"; label = "Extra launch flags"; group = "Advanced"; hidden = true; visibleWhen.path = "ojuny.patch.signal.enable"; visibleWhen.equals = true; description = "Extra arguments for signal-desktop, for example --ozone-platform=x11.";
           ojuny.patch.signal.extraFlags = [ ];
 
-          assertions = [
+          assertions = lib.mkIf cfg.enable [
             {
               assertion = lib.hasSuffix ".desktop" cfg.desktopFile;
               message = "ojuny.patch.signal.desktopFile must end in .desktop";
             }
           ];
 
-          environment.systemPackages = [ signalPackage ];
+          environment.systemPackages = lib.mkIf cfg.enable [ signalPackage ];
 
-          desktop.ojuny.defaultApps = lib.optional cfg.addToDefaultApps signalPackage;
+          desktop.ojuny.defaultApps = lib.mkIf cfg.enable (lib.optional cfg.addToDefaultApps signalPackage);
 
-          xdg.mime.defaultApplications = lib.mkIf cfg.setDefaultUriHandler {
+          xdg.mime.defaultApplications = lib.mkIf cfg.enable (lib.mkIf cfg.setDefaultUriHandler {
             "x-scheme-handler/sgnl" = cfg.desktopFile;
             "x-scheme-handler/signalcaptcha" = cfg.desktopFile;
-          };
+          });
       };
     };
 }

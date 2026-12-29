@@ -13,14 +13,22 @@
 {
 
   flake.modules.nixos."patch-flatpak" =
-    { config, lib, ... }:
+    args@{ config, lib, pkgs, ... }:
     {
-      options.ojuny.patch.flatpak.enable = lib.mkEnableOption "the Flatpak patch";
+      options = {
+        ojuny.patch.flatpak.enable = lib.mkEnableOption "the Flatpak patch";
+      };
 
-      # @option widget = "switch"; label = "Flatpak patch"; group = "Patches"; description = "Enable Flatpak and the Bazaar application store.";
-      config.ojuny.patch.flatpak.enable = false;
+      imports = [
+        (lib.mkIf (
+          config.ojuny.patch.flatpak.enable && (config.ojuny.patches or true)
+        ) (self.modules.nixos.flatpak-backend args))
+      ];
 
-      imports = [ self.modules.nixos.flatpak-backend ];
+      config = {
+        # @option widget = "switch"; label = "Flatpak patch"; group = "Patches"; description = "Enable Flatpak and the Bazaar application store.";
+        ojuny.patch.flatpak.enable = false;
+      };
     };
 
   flake.modules.nixos.flatpak-backend =
@@ -30,14 +38,8 @@
       pkgs,
       ...
     }:
-    let
-      active = config.ojuny.patch.flatpak.enable && (config.ojuny.patches or true);
-      cfg = config.ojuny.patch.flatpak // {
-        enable = active;
-      };
-    in
     {
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "switch"; label = "Flatpak service"; group = "Flatpak"; description = "Enable the Flatpak service and its xdg portal integration. Bazaar prompts to add the Flathub remote on first launch; this patch does not add a remote by itself.";
         services.flatpak.enable = true;
 

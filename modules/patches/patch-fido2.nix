@@ -333,7 +333,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         # @option widget = "text"; label = "Auth file"; group = "Advanced"; advanced = true; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Runtime key mapping file. Keep the default unless another absolute path is required. This path is never a Nix store path.";
         ojuny.patch.fido2.authFile = "/etc/fido2/fido2";
 
@@ -364,7 +364,7 @@
         # @option widget = "switch"; label = "Lock screen"; group = "PAM services"; visibleWhen.path = "ojuny.patch.fido2.enable"; visibleWhen.equals = true; description = "Create /etc/pam.d/dankshell-u2f for the DMS lock screen. Also enable the Lock screen Security key switch.";
         ojuny.patch.fido2.services.lock = true;
 
-          assertions = [
+          assertions = lib.mkIf cfg.enable [
             {
               assertion = lib.hasPrefix "/" cfg.authFile;
               message = "patch-fido2 authFile must be an absolute runtime path.";
@@ -387,50 +387,50 @@
             }
           ];
 
-          warnings = lib.optional (cfg.control == "required") ''
+          warnings = lib.mkIf cfg.enable (lib.optional (cfg.control == "required") ''
             patch-fido2 uses control = "required" for login, greetd, sudo and polkit.
             A missing or broken key can lock you out. Keep a root shell or a password-capable
             TTY and a backup of ${cfg.authFile} before rebuilding.
-          '';
+          '');
 
-          environment.systemPackages = [
+          environment.systemPackages = lib.mkIf cfg.enable [
             fido2
             pkgs.pam_u2f
             pkgs.libfido2
             pkgs.pamtester
           ];
 
-          services.udev.packages = [ pkgs.libfido2 ];
+          services.udev.packages = lib.mkIf cfg.enable [ pkgs.libfido2 ];
 
-          systemd.tmpfiles.rules = [
+          systemd.tmpfiles.rules = lib.mkIf cfg.enable [
             "d ${builtins.dirOf cfg.authFile} 0755 root root -"
             "f ${cfg.authFile} 0644 root root -"
           ];
 
-          security.pam.u2f.control = cfg.control;
-          security.pam.u2f.settings = {
+          security.pam.u2f.control = lib.mkIf cfg.enable cfg.control;
+          security.pam.u2f.settings = lib.mkIf cfg.enable {
             authfile = cfg.authFile;
             origin = cfg.origin;
             appid = cfg.appid;
             cue = cfg.cue;
           };
 
-          security.pam.services.login.u2fAuth = lib.mkIf cfg.services.login true;
-          security.pam.services.greetd.u2fAuth = lib.mkIf cfg.services.greetd true;
-          security.pam.services.sudo.u2fAuth = lib.mkIf cfg.services.sudo true;
-          security.pam.services."polkit-1".u2fAuth = lib.mkIf cfg.services.polkit true;
+          security.pam.services.login.u2fAuth = lib.mkIf cfg.enable (lib.mkIf cfg.services.login true);
+          security.pam.services.greetd.u2fAuth = lib.mkIf cfg.enable (lib.mkIf cfg.services.greetd true);
+          security.pam.services.sudo.u2fAuth = lib.mkIf cfg.enable (lib.mkIf cfg.services.sudo true);
+          security.pam.services."polkit-1".u2fAuth = lib.mkIf cfg.enable (lib.mkIf cfg.services.polkit true);
 
-          security.pam.services."dankshell-u2f" = lib.mkIf cfg.services.lock {
+          security.pam.services."dankshell-u2f" = lib.mkIf cfg.enable (lib.mkIf cfg.services.lock {
             text = ''
               auth     required ${pamModule} ${pamArgsText}
               account  required ${pamPermit}
               password required ${pamDeny}
               session  required ${pamPermit}
             '';
-          };
+          });
 
-          desktop.ojuny.dux.settings.enableU2f = lib.mkIf cfg.services.lock (lib.mkForce true);
-          desktop.ojuny.dux.settings.u2fMode = lib.mkIf cfg.services.lock (lib.mkForce u2fMode);
+          desktop.ojuny.dux.settings.enableU2f = lib.mkIf cfg.enable (lib.mkIf cfg.services.lock (lib.mkForce true));
+          desktop.ojuny.dux.settings.u2fMode = lib.mkIf cfg.enable (lib.mkIf cfg.services.lock (lib.mkForce u2fMode));
       };
     };
 }

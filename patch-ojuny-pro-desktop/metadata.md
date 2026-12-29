@@ -22,7 +22,8 @@ surface remains available in Nix when the input is present.
 ## What this patch installs
 
 - The `ojuny-pro-desktop` NixOS module from
-  `inputs.ojuny-pro-desktop.nixosModules.default`.
+  `inputs.ojuny-pro-desktop.nixosModules.ojuny-pro-desktop-base` when available,
+  falling back to `nixosModules.default` on older inputs.
 - `desktop.ojuny.pro.enable = true`, adding GNOME, its session package, the
   reviewed extension packages, the dconf profile and the security defaults.
 - `desktop.ojuny.pro.preset` set from `ojuny.patch.ojuny-pro-desktop.preset`.
@@ -44,17 +45,23 @@ surface remains available in Nix when the input is present.
 - `ojuny.patch.ojuny-pro-desktop.wallpaper`: `default`, `floyd`, `stripes`,
   `waves`, `abstract`, `retro`, `logo` or `city`. Default `default`.
 - `ojuny.patch.ojuny-pro-desktop.stylix`: enable Stylix theming for the Pro
-  session. Default `true`.
+  session with override priority over host Stylix settings. Default `true`.
 
 ## Requirements
 
 - The host flake must provide `inputs.ojuny-pro-desktop` from
   `github:ojuny-project/ojuny-pro-desktop`; the assertion fails without it.
+- The host must import the Stylix NixOS module, as the mainline Ojuny template
+  does. The patch uses `nixosModules.ojuny-pro-desktop-base` when available so
+  it does not import a second Stylix module. For an older `ojuny-pro-desktop`
+  input that lacks that output, set
+  `inputs.ojuny-pro-desktop.inputs.stylix.follows = "stylix"` and update the
+  patch to use an input that exposes the base module.
 - The normal Ojuny desktop stays enabled and owns the display manager and
   default session. The patch does not enable GDM.
-- Stylix host settings already set by the template keep priority over the Pro
-  defaults, so the GNOME session follows the host theme while the wallpaper is
-  recolored from the selected bundled preset.
+- With `ojuny.patch.ojuny-pro-desktop.stylix` off, the host Stylix theme applies.
+  Enabling the toggle applies the Pro Google Dark palette, selected wallpaper
+  and dark polarity with force priority so they override host Stylix settings.
 - No extra host assumptions beyond a standard Ojuny template.
 
 ## Removal
