@@ -48,7 +48,12 @@ on older inputs, and adds the desktop's Home Manager module through
 - The host must import the Stylix NixOS module and Home Manager, as the
   mainline Ojuny template does. The patch uses
   `nixosModules.psuedoterm-desktop-base` when available so it does not import a
-  second Stylix module.
+  second Stylix module. To avoid duplicate inputs, follow the shared inputs
+  from the host flake: `inputs.ojuny-psuedoterm-desktop.inputs.nixpkgs.follows =
+  "nixpkgs"`, `inputs.ojuny-psuedoterm-desktop.inputs.home-manager.follows =
+  "home-manager"`, `inputs.ojuny-psuedoterm-desktop.inputs.stylix.follows =
+  "stylix"` and `inputs.ojuny-psuedoterm-desktop.inputs.flake-parts.follows =
+  "flake-parts"`.
 - The normal Ojuny desktop stays enabled and owns the display manager and
   default session.
 - With the host Stylix theme active, the desktop uses the host palette in the
